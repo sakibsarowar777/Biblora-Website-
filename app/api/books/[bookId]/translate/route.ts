@@ -124,16 +124,17 @@ export async function POST(request: Request, context: RouteContext) {
   const pdfBytes = new Uint8Array(await pdfFile.arrayBuffer());
   const checksum = createHash("sha256").update(pdfBytes).digest("hex");
 
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const loadingTask = pdfjs.getDocument({
+    data: pdfBytes,
+    useSystemFonts: true,
+    disableFontFace: true,
+  });
   let pdfDocument;
   try {
-    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-    pdfDocument = await pdfjs.getDocument({
-      data: pdfBytes,
-      useSystemFonts: true,
-      isEvalSupported: false,
-      disableFontFace: true,
-    }).promise;
+    pdfDocument = await loadingTask.promise;
   } catch {
+    await loadingTask.destroy().catch(() => undefined);
     return Response.json({ error: "This PDF could not be parsed. It may be damaged or use an unsupported encoding." }, { status: 422 });
   }
 
@@ -282,6 +283,6 @@ export async function POST(request: Request, context: RouteContext) {
       translationNotice: "Machine translation: review important names, technical terms, tables and legal or medical content against the original.",
     }, { headers: { "Cache-Control": "private, no-store" } });
   } finally {
-    await pdfDocument.destroy();
+    await loadingTask.destroy();
   }
 }
