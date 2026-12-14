@@ -21,6 +21,20 @@ const labels: Record<string, Record<string, string>> = {
   es: { back:"Volver a la biblioteca", original:"PDF original", translation:"Leer en otro idioma", choose:"Idioma de traducción", translate:"Traducir esta página", translating:"Traduciendo…", page:"Página", of:"de", previous:"Anterior", next:"Siguiente", signIn:"Inicia sesión para traducir", loading:"Cargando libro…", unavailable:"El libro no está disponible.", note:"La traducción automática puede contener errores. Compara los pasajes importantes con el original.", rights:"La traducción aún no está autorizada para este título.", keyMissing:"El servicio de traducción aún no está configurado." },
   fr: { back:"Retour à la bibliothèque", original:"PDF original", translation:"Lire dans une autre langue", choose:"Langue de traduction", translate:"Traduire cette page", translating:"Traduction…", page:"Page", of:"sur", previous:"Précédent", next:"Suivant", signIn:"Connectez-vous pour traduire", loading:"Chargement du livre…", unavailable:"Livre indisponible.", note:"La traduction automatique peut contenir des erreurs. Comparez les passages importants à l’original.", rights:"La traduction n’est pas encore autorisée pour ce titre.", keyMissing:"Le service de traduction n’est pas encore configuré." },
   de: { back:"Zurück zur Bibliothek", original:"Original-PDF", translation:"In einer anderen Sprache lesen", choose:"Übersetzungssprache", translate:"Diese Seite übersetzen", translating:"Übersetze…", page:"Seite", of:"von", previous:"Zurück", next:"Weiter", signIn:"Zum Übersetzen anmelden", loading:"Buch wird geladen…", unavailable:"Buch nicht verfügbar.", note:"Maschinelle Übersetzungen können Fehler enthalten. Wichtige Passagen bitte mit dem Original vergleichen.", rights:"Die Übersetzung dieses Titels ist noch nicht freigegeben.", keyMissing:"Der Übersetzungsdienst ist noch nicht eingerichtet." },
+
+  pt: { back:"Voltar à biblioteca", original:"PDF original", translation:"Ler em outro idioma", choose:"Idioma da tradução", translate:"Traduzir esta página", translating:"Traduzindo…", page:"Página", of:"de", previous:"Anterior", next:"Próxima", signIn:"Entre para traduzir", loading:"Carregando livro…", unavailable:"Livro indisponível.", note:"A tradução automática pode conter erros. Compare trechos importantes com o original.", rights:"A tradução ainda não foi autorizada para este título.", keyMissing:"O serviço de tradução ainda não foi configurado." },
+  ru: { back:"Вернуться в библиотеку", original:"Оригинальный PDF", translation:"Читать на другом языке", choose:"Язык перевода", translate:"Перевести страницу", translating:"Перевод…", page:"Страница", of:"из", previous:"Назад", next:"Далее", signIn:"Войдите, чтобы переводить", loading:"Загрузка книги…", unavailable:"Книга недоступна.", note:"Машинный перевод может содержать ошибки. Сверяйте важные фрагменты с оригиналом.", rights:"Перевод этой книги пока не разрешён.", keyMissing:"Сервис перевода ещё не настроен." },
+  zh: { back:"返回图书馆", original:"原始 PDF", translation:"使用其他语言阅读", choose:"翻译语言", translate:"翻译此页", translating:"正在翻译…", page:"页", of:"共", previous:"上一页", next:"下一页", signIn:"登录后即可翻译", loading:"正在加载图书…", unavailable:"图书不可用。", note:"机器翻译可能有误。重要内容请与原文核对。", rights:"此书尚未获准翻译。", keyMissing:"翻译服务尚未配置。" },
+  ja: { back:"ライブラリに戻る", original:"元のPDF", translation:"別の言語で読む", choose:"翻訳する言語", translate:"このページを翻訳", translating:"翻訳中…", page:"ページ", of:"/", previous:"前へ", next:"次へ", signIn:"翻訳するにはログイン", loading:"本を読み込み中…", unavailable:"この本は利用できません。", note:"機械翻訳には誤りが含まれる場合があります。重要な箇所は原文と比較してください。", rights:"この本の翻訳はまだ許可されていません。", keyMissing:"翻訳サービスはまだ設定されていません。" },
+  ko: { back:"라이브러리로 돌아가기", original:"원본 PDF", translation:"다른 언어로 읽기", choose:"번역 언어", translate:"이 페이지 번역", translating:"번역 중…", page:"페이지", of:"/", previous:"이전", next:"다음", signIn:"번역하려면 로그인하세요", loading:"책을 불러오는 중…", unavailable:"책을 사용할 수 없습니다.", note:"기계 번역에는 오류가 있을 수 있습니다. 중요한 부분은 원문과 비교하세요.", rights:"이 책은 아직 번역이 허가되지 않았습니다.", keyMissing:"번역 서비스가 아직 설정되지 않았습니다." },
+  id: { back:"Kembali ke perpustakaan", original:"PDF asli", translation:"Baca dalam bahasa lain", choose:"Bahasa terjemahan", translate:"Terjemahkan halaman ini", translating:"Menerjemahkan…", page:"Halaman", of:"dari", previous:"Sebelumnya", next:"Berikutnya", signIn:"Masuk untuk menerjemahkan", loading:"Memuat buku…", unavailable:"Buku tidak tersedia.", note:"Terjemahan mesin dapat mengandung kesalahan. Bandingkan bagian penting dengan aslinya.", rights:"Terjemahan belum diizinkan untuk judul ini.", keyMissing:"Layanan terjemahan belum dikonfigurasi." },
+  tr: { back:"Kütüphaneye dön", original:"Orijinal PDF", translation:"Başka dilde oku", choose:"Çeviri dili", translate:"Bu sayfayı çevir", translating:"Çevriliyor…", page:"Sayfa", of:"/", previous:"Önceki", next:"Sonraki", signIn:"Çevirmek için giriş yapın", loading:"Kitap yükleniyor…", unavailable:"Kitap mevcut değil.", note:"Makine çevirisi hatalar içerebilir. Önemli bölümleri aslıyla karşılaştırın.", rights:"Bu başlık için çeviriye henüz izin verilmedi.", keyMissing:"Çeviri hizmeti henüz yapılandırılmadı." },
+  sw: { back:"Rudi kwenye maktaba", original:"PDF ya asili", translation:"Soma kwa lugha nyingine", choose:"Lugha ya tafsiri", translate:"Tafsiri ukurasa huu", translating:"Inatafsiri…", page:"Ukurasa", of:"wa", previous:"Iliyotangulia", next:"Unaofuata", signIn:"Ingia ili kutafsiri", loading:"Inapakia kitabu…", unavailable:"Kitabu hakipatikani.", note:"Tafsiri ya mashine inaweza kuwa na makosa. Linganisha sehemu muhimu na asili.", rights:"Tafsiri ya kitabu hiki haijaidhinishwa bado.", keyMissing:"Huduma ya tafsiri haijasanidiwa bado." },
+  vi: { back:"Quay lại thư viện", original:"PDF gốc", translation:"Đọc bằng ngôn ngữ khác", choose:"Ngôn ngữ dịch", translate:"Dịch trang này", translating:"Đang dịch…", page:"Trang", of:"trên", previous:"Trước", next:"Tiếp", signIn:"Đăng nhập để dịch", loading:"Đang tải sách…", unavailable:"Không tìm thấy sách.", note:"Bản dịch máy có thể có lỗi. Hãy đối chiếu nội dung quan trọng với bản gốc.", rights:"Sách này chưa được cấp quyền dịch.", keyMissing:"Dịch vụ dịch thuật chưa được cấu hình." },
+  th: { back:"กลับไปห้องสมุด", original:"PDF ต้นฉบับ", translation:"อ่านในภาษาอื่น", choose:"ภาษาแปล", translate:"แปลหน้านี้", translating:"กำลังแปล…", page:"หน้า", of:"จาก", previous:"ก่อนหน้า", next:"ถัดไป", signIn:"เข้าสู่ระบบเพื่อแปล", loading:"กำลังโหลดหนังสือ…", unavailable:"ไม่พบหนังสือ", note:"คำแปลอัตโนมัติอาจมีข้อผิดพลาด โปรดเทียบข้อความสำคัญกับต้นฉบับ", rights:"ยังไม่ได้รับอนุญาตให้แปลหนังสือนี้", keyMissing:"ยังไม่ได้ตั้งค่าบริการแปล" },
+  ms: { back:"Kembali ke perpustakaan", original:"PDF asal", translation:"Baca dalam bahasa lain", choose:"Bahasa terjemahan", translate:"Terjemah halaman ini", translating:"Menterjemah…", page:"Halaman", of:"daripada", previous:"Sebelumnya", next:"Seterusnya", signIn:"Log masuk untuk menterjemah", loading:"Memuatkan buku…", unavailable:"Buku tidak tersedia.", note:"Terjemahan mesin mungkin mengandungi kesilapan. Bandingkan bahagian penting dengan teks asal.", rights:"Terjemahan belum dibenarkan untuk tajuk ini.", keyMissing:"Perkhidmatan terjemahan belum dikonfigurasi." },
+  fa: { back:"بازگشت به کتابخانه", original:"PDF اصلی", translation:"خواندن به زبان دیگر", choose:"زبان ترجمه", translate:"ترجمه این صفحه", translating:"در حال ترجمه…", page:"صفحه", of:"از", previous:"قبلی", next:"بعدی", signIn:"برای ترجمه وارد شوید", loading:"در حال بارگذاری کتاب…", unavailable:"کتاب در دسترس نیست.", note:"ترجمه ماشینی ممکن است خطا داشته باشد. بخش‌های مهم را با متن اصلی مقایسه کنید.", rights:"ترجمه این عنوان هنوز مجاز نشده است.", keyMissing:"سرویس ترجمه هنوز پیکربندی نشده است." },
+  ar: { back:"العودة إلى المكتبة", original:"ملف PDF الأصلي", translation:"القراءة بلغة أخرى", choose:"لغة الترجمة", translate:"ترجمة هذه الصفحة", translating:"جارٍ الترجمة…", page:"الصفحة", of:"من", previous:"السابق", next:"التالي", signIn:"سجّل الدخول للترجمة", loading:"جارٍ تحميل الكتاب…", unavailable:"الكتاب غير متاح.", note:"قد تحتوي الترجمة الآلية على أخطاء. قارن المقاطع المهمة بالنص الأصلي.", rights:"لم يُسمح بترجمة هذا الكتاب بعد.", keyMissing:"لم يتم إعداد خدمة الترجمة بعد." },
 };
 
 export default function ReaderPage() {
@@ -32,6 +46,7 @@ export default function ReaderPage() {
   const [book, setBook] = useState<Book | null>(null);
   const [loading, setLoading] = useState(true);
   const [pageNumber, setPageNumber] = useState(1);
+  const [totalPages, setTotalPages] = useState<number | null>(null);
   const [targetLanguage, setTargetLanguage] = useState<LanguageCode>(language);
   const [translatedPage, setTranslatedPage] = useState<TranslatedPage | null>(null);
   const [busy, setBusy] = useState(false);
@@ -46,7 +61,7 @@ export default function ReaderPage() {
       const { data } = await supabase.from("books")
         .select("id,title,description,author_name,language_code,page_count,allow_translation,rights_type,uploader_id")
         .eq("id", bookId).eq("status", "approved").maybeSingle();
-      if (active) { setBook(data as Book | null); setLoading(false); }
+      if (active) { setBook(data as Book | null); setTotalPages(data?.page_count ?? null); setLoading(false); }
     })();
     return () => { active = false; };
   }, [bookId, supabase]);
@@ -68,6 +83,7 @@ export default function ReaderPage() {
         throw new Error(text);
       }
       if (data.pages?.[0]) setTranslatedPage(data.pages[0] as TranslatedPage);
+      if (Number.isInteger(data.totalPages) && data.totalPages > 0) setTotalPages(data.totalPages);
       if (data.translationNotice) setMessage(data.translationNotice);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Translation failed.");
@@ -94,9 +110,9 @@ export default function ReaderPage() {
       <h2>{t.translation}</h2>
       <div className="reader-controls">
         <button className="btn" disabled={pageNumber <= 1 || busy} onClick={() => setPageNumber((value) => Math.max(1, value - 1))}>{t.previous}</button>
-        <span className="reader-status">{t.page} {pageNumber} {book.page_count ? t.of + " " + book.page_count : ""}</span>
-        <button className="btn" disabled={busy || (book.page_count !== null && pageNumber >= book.page_count)} onClick={() => setPageNumber((value) => value + 1)}>{t.next}</button>
-        <button className="btn primary" disabled={busy || targetLanguage === book.language_code.split("-")[0]} onClick={loadTranslation}>{busy ? t.translating : t.translate}</button>
+        <span className="reader-status">{t.page} {pageNumber} {totalPages ? t.of + " " + totalPages : ""}</span>
+        <button className="btn" disabled={busy || (totalPages !== null && pageNumber >= totalPages)} onClick={() => setPageNumber((value) => value + 1)}>{t.next}</button>
+        <button className="btn primary" disabled={busy || targetLanguage === book.language_code.split("-")[0].toLowerCase()} onClick={loadTranslation}>{busy ? t.translating : t.translate}</button>
       </div>
       {!translatedPage && <p className="reader-status">{t.note}</p>}
       {error && <p className="reader-error" role="alert">{error}</p>}
