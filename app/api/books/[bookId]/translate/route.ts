@@ -155,18 +155,6 @@ export async function POST(request: Request, context: RouteContext) {
     if (ownTranslation.data) translation = ownTranslation.data;
 
     if (!translation) {
-      const sharedComplete = await supabase.from("book_translations")
-        .select("id,status,page_count")
-        .eq("book_id", book.id)
-        .eq("target_language_code", targetLanguage)
-        .eq("source_checksum", checksum)
-        .eq("status", "completed")
-        .limit(1)
-        .maybeSingle();
-      if (sharedComplete.data) translation = sharedComplete.data;
-    }
-
-    if (!translation) {
       const created = await supabase.from("book_translations").insert({
         book_id: book.id,
         source_language_code: sourceLanguage ?? "und",
