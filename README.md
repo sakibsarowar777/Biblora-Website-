@@ -11,7 +11,7 @@ Biblora is a free multilingual book library. This repository contains the Next.j
 - Approved-book catalogue backed by Supabase.
 - Private PDF streaming for approved books.
 - Per-page PDF text extraction using Mozilla PDF.js and on-demand machine translation through Google Cloud Translation Basic.
-- Translation cache keyed by book file checksum, target language, and account.
+- Private per-user translation cache keyed by book file checksum, target language, and account. Cross-user translation sharing is disabled until translations can be quality-reviewed.
 - Rights-aware translation gate: public-domain books can be translated; original works can be translated by their uploader; other titles require an explicit administrator/rights-holder `allow_translation` approval.
 - Daily translation quota of 10 newly translated pages per authenticated account.
 
@@ -41,6 +41,7 @@ The Supabase project requires the migrations:
 - `biblora_pdf_translation_engine`
 - `allow_independent_translation_builds`
 - `translation_daily_cost_guard`
+- `harden_translation_cache_ownership`
 
 The schema adds `books.allow_translation`, `book_translations`, `book_translation_pages`, RLS policies, and the per-user daily quota function.
 
