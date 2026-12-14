@@ -1,0 +1,12 @@
+"use client";
+import {useMemo,useState,type FormEvent} from "react";
+import Link from "next/link";
+import {useRouter} from "next/navigation";
+import {createClient} from "@/lib/supabase/client";
+type Mode="signin"|"signup";
+export default function LoginPage(){
+ const [mode,setMode]=useState<Mode>("signin"),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
+ const supabase=useMemo(()=>createClient(),[]),router=useRouter();
+ async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setMessage("");setError("");try{if(mode==="signin"){const r=await supabase.auth.signInWithPassword({email:email.trim(),password});if(r.error)throw r.error;router.replace("/");router.refresh()}else{const r=await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:window.location.origin+"/auth/callback"}});if(r.error)throw r.error;if(r.data.session){router.replace("/");router.refresh()}else setMessage("Account request received. Check your email for the verification link.")}}catch(e){setError(e instanceof Error?e.message:"Something went wrong. Please try again.")}finally{setBusy(false)}}
+ return <main className="auth-page"><section className="auth-card"><Link href="/" className="brand">biblora<span>.</span></Link><p className="muted">One World. Endless Books.</p><h1>{mode==="signin"?"Welcome back":"Create your free account"}</h1><form onSubmit={submit}><label>Email</label><input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/><label>Password</label><input type="password" required minLength={6} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 6 characters"/><button className="btn primary" disabled={busy}>{busy?"Please wait…":mode==="signin"?"Sign in":"Create account"}</button></form>{error&&<p role="alert">{error}</p>}{message&&<p>{message}</p>}<p className="muted">{mode==="signin"?"New to Biblora?":"Already have an account?"} <button className="btn" onClick={()=>setMode(mode==="signin"?"signup":"signin")}>{mode==="signin"?"Create account":"Sign in"}</button></p><Link href="/">← Back to Biblora</Link></section></main>
+}
