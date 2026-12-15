@@ -42,3 +42,55 @@ def clean_output(value: str) -> str:
     if "</think>" in output:
         output = output.split("</think>", 1)[1].strip()
     return output.removeprefix("<think>").strip()
+
+async def ask_model(messages: list[dict[str, Any]], max_tokens: int = 4096) -> str:
+    payload = {
+        "model": MODEL_NAME,
+        "messages": messages,
+        "temperature": 0,
+        "max_tokens": max(256, min(max_tokens, 4096)),
+        "stream": False,
+    }
+    try:
+        async with MODEL_GATE:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(240.0, connect=10.0), trust_env=False) as client:
+                response = await client.post(f"{MODEL_BASE_URL}/chat/completions", json=payload)
+        response.raise_for_status()
+        output = response.json()["choices"][0]["message"]["content"]
+        if not isinstance(output, str) or not output.strip():
+            raise ValueError("Empty model result")
+        return clean_output(output)
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
+        raise HTTPException(status_code=503, detail="Local translation model is unavailable or returned an invalid result.") from exc
+
+@app.get("/health")
+async def health() -> dict[str, str]:
+    try:
+        async with httpx.AsyncClient(timeout=5.0, trust_env=False) as client:
+            response = await client.get(f"{MODEL_BASE_URL}/models")
+            response.raise_for_status()
+        status = "ready"
+    except httpx.HTTPError:
+        status = "offline"
+    return {"service": "biblora-translation-engine", "status": status, "model": MODEL_NAME, "mode": "self-hosted"}
+
+@app.post("/v1/translate", dependencies=[Depends(require_engine_key)])
+async def translate_text(body: TranslationRequest) -> dict[str, Any]:
+    text = body.text.strip()
+    source = body.source_language or "the detected source language"
+    prompt = (
+        f"Translate the following text from {source} into {body.target_language}. "
+        "Preserve meaning, names, numbers, citations, equations, placeholders, paragraph breaks, lists and formatting. "
+        "Do not summarize, add facts, or omit text. Return only the translation."
+    )
+    if body.glossary:
+        pairs = [f"{key} -> {value}" for key, value in body.glossary.items() if key.strip() and value.strip()]
+        if pairs:
+            prompt += "\nUse these exact glossary mappings:\n" + "\n".join(pairs[:100])
+    if body.instruction:
+        prompt += "\nAdditional instruction: " + body.instruction.strip()
+    output = await ask_model(
+        [{"role": "user", "content": f"{prompt}\n\nSOURCE TEXT:\n{text}"}],
+        min(4096, int(len(text) * 2.2) + 256),
+    )
+    return {"translated_text": output, "source_text": text, "model": MODEL_NAME, "engine": "biblora-local"}
