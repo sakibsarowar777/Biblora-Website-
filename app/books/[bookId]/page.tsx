@@ -21,7 +21,6 @@ type Book = {
   rights_type: string;
   rights_declaration: string | null;
   allow_translation: boolean;
-  allow_download: boolean;
   created_at: string;
 };
 type Category = { name: Record<string, string>; slug: string };
@@ -34,8 +33,7 @@ const labels = {
     category: "Category", pages: "Pages", fileSize: "File size", isbn: "ISBN",
     rights: "Rights category", declaration: "Rights declaration", translation: "Translation",
     translationEnabled: "Translation is authorized", translationDisabled: "Translation is not enabled",
-    download: "Download permission", downloadEnabled: "Download is enabled by the publisher",
-    downloadDisabled: "Download is not enabled in Biblora", published: "Added to Biblora",
+    published: "Added to Biblora",
     unknown: "Not provided", readNote: "Open the private PDF reader. Sign in to save bookmarks and reading progress.",
   },
   bn: {
@@ -45,8 +43,7 @@ const labels = {
     category: "বিভাগ", pages: "পৃষ্ঠা সংখ্যা", fileSize: "ফাইলের আকার", isbn: "ISBN",
     rights: "অধিকারের ধরন", declaration: "অধিকারসংক্রান্ত ঘোষণা", translation: "অনুবাদ",
     translationEnabled: "অনুবাদের অনুমতি আছে", translationDisabled: "অনুবাদের অনুমতি নেই",
-    download: "ডাউনলোডের অনুমতি", downloadEnabled: "প্রকাশক ডাউনলোডের অনুমতি দিয়েছেন",
-    downloadDisabled: "Biblora-তে ডাউনলোড অনুমোদিত নয়", published: "Biblora-তে যুক্ত হয়েছে",
+    published: "Biblora-তে যুক্ত হয়েছে",
     unknown: "তথ্য দেওয়া হয়নি", readNote: "প্রাইভেট PDF রিডার খুলুন। বুকমার্ক ও পড়ার অগ্রগতি রাখতে সাইন ইন করুন।",
   },
 };
@@ -91,7 +88,7 @@ export default function BookDetailsPage() {
     void (async () => {
       try {
         const { data, error } = await supabase.from("books")
-          .select("id,title,description,author_name,publisher_name,language_code,country_code,category_id,page_count,file_size_bytes,isbn,rights_type,rights_declaration,allow_translation,allow_download,created_at")
+          .select("id,title,description,author_name,publisher_name,language_code,country_code,category_id,page_count,file_size_bytes,isbn,rights_type,rights_declaration,allow_translation,created_at")
           .eq("id", bookId)
           .eq("status", "approved")
           .maybeSingle();
@@ -160,7 +157,6 @@ export default function BookDetailsPage() {
     [t.fileSize, formatFileSize(book.file_size_bytes)],
     [t.isbn, book.isbn],
     [t.rights, rightsLabels[book.rights_type] ?? book.rights_type],
-    [t.download, book.allow_download ? t.downloadEnabled : t.downloadDisabled],
     [t.translation, book.allow_translation ? t.translationEnabled : t.translationDisabled],
   ].filter((item): item is [string, string] => typeof item[1] === "string" && item[1].length > 0);
 
