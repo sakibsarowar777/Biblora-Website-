@@ -170,7 +170,7 @@ export default function PdfStudioPage() {
     event.target.value = "";
     const accepted = incoming.filter((file) =>
       file.type === "image/jpeg" || file.type === "image/png" ||
-      /\\.jpe?g$/i.test(file.name) || /\\.png$/i.test(file.name),
+      /\.jpe?g$/i.test(file.name) || /\.png$/i.test(file.name),
     );
     if (accepted.length !== incoming.length) setError("Only JPG and PNG images can be added to a PDF.");
     else setError("");
@@ -341,7 +341,7 @@ export default function PdfStudioPage() {
           <label className="studio-field">Bottom (pt)<input type="number" min="0" max="2000" value={cropBottom} onChange={(event) => setCropBottom(event.target.value)} disabled={!activeFile || busy} /></label>
           <label className="studio-field">Left (pt)<input type="number" min="0" max="2000" value={cropLeft} onChange={(event) => setCropLeft(event.target.value)} disabled={!activeFile || busy} /></label>
         </div>
-        <button className="studio-button" type="button" disabled={!activeFile || busy || [cropTop,cropRight,cropBottom,cropLeft].some((value) => !/^\\d+(\\.\\d+)?$/.test(value))} onClick={() => runPdfOperation("Page crop", "cropped", () => cropPages(activeFile!, pageRange, {top:Number(cropTop),right:Number(cropRight),bottom:Number(cropBottom),left:Number(cropLeft)}))}>Apply crop box</button>
+        <button className="studio-button" type="button" disabled={!activeFile || busy || [cropTop,cropRight,cropBottom,cropLeft].some((value) => !/^\d+(\.\d+)?$/.test(value))} onClick={() => runPdfOperation("Page crop", "cropped", () => cropPages(activeFile!, pageRange, {top:Number(cropTop),right:Number(cropRight),bottom:Number(cropBottom),left:Number(cropLeft)}))}>Apply crop box</button>
       </div>}
 
       {tab === "duplicate" && <div className="studio-tool-panel">
@@ -359,7 +359,7 @@ export default function PdfStudioPage() {
           <label className="studio-field">Bottom (pt)<input type="number" min="0" max="2000" value={cropBottom} onChange={(event) => setCropBottom(event.target.value)} disabled={!activeFile || busy} /></label>
           <label className="studio-field">Left (pt)<input type="number" min="0" max="2000" value={cropLeft} onChange={(event) => setCropLeft(event.target.value)} disabled={!activeFile || busy} /></label>
         </div>
-        <button className="studio-button" type="button" disabled={!activeFile || busy || [cropTop,cropRight,cropBottom,cropLeft].some((value) => !/^\\d+(\\.\\d+)?$/.test(value))} onClick={() => runPdfOperation("Page crop", "cropped", () => cropPages(activeFile!, pageRange, {top:Number(cropTop),right:Number(cropRight),bottom:Number(cropBottom),left:Number(cropLeft)}))}>Apply crop box</button>
+        <button className="studio-button" type="button" disabled={!activeFile || busy || [cropTop,cropRight,cropBottom,cropLeft].some((value) => !/^\d+(\.\d+)?$/.test(value))} onClick={() => runPdfOperation("Page crop", "cropped", () => cropPages(activeFile!, pageRange, {top:Number(cropTop),right:Number(cropRight),bottom:Number(cropBottom),left:Number(cropLeft)}))}>Apply crop box</button>
       </div>}
 
       {tab === "reverse" && <div className="studio-tool-panel">
@@ -389,7 +389,7 @@ export default function PdfStudioPage() {
           <label className="studio-field">Width (%)<input type="number" min="1" max="100" value={stampWidth} onChange={(event) => setStampWidth(event.target.value)} disabled={busy} /></label>
           <label className="studio-field">Height (%)<input type="number" min="1" max="100" value={stampHeight} onChange={(event) => setStampHeight(event.target.value)} disabled={busy} /></label>
         </div>
-        <button className="studio-button" type="button" disabled={!activeFile || !stampFile || busy || [stampX,stampY,stampWidth,stampHeight].some((v) => !/^\\d+(\\.\\d+)?$/.test(v))} onClick={() => runPdfOperation("Image stamp", "stamped", () => addImageStamp(activeFile!, stampFile!, pageRange, {x:Number(stampX),y:Number(stampY),width:Number(stampWidth),height:Number(stampHeight)}))}>Apply image stamp</button>
+        <button className="studio-button" type="button" disabled={!activeFile || !stampFile || busy || [stampX,stampY,stampWidth,stampHeight].some((v) => !/^\d+(\.\d+)?$/.test(v))} onClick={() => runPdfOperation("Image stamp", "stamped", () => addImageStamp(activeFile!, stampFile!, pageRange, {x:Number(stampX),y:Number(stampY),width:Number(stampWidth),height:Number(stampHeight)}))}>Apply image stamp</button>
       </div>}
 
       {tab === "annotation" && <div className="studio-tool-panel">
@@ -406,7 +406,7 @@ export default function PdfStudioPage() {
           <label className="studio-field">Font size (pt)<input type="number" min="6" max="48" value={boxFontSize} onChange={(event) => setBoxFontSize(event.target.value)} disabled={busy} /></label>
           <label className="studio-field">Text colour<input type="color" value={boxColor} onChange={(event) => setBoxColor(event.target.value)} disabled={busy} /></label>
         </div>
-        <button className="studio-button" type="button" disabled={!activeFile || busy || !boxText.trim() || [boxX,boxY,boxWidth,boxFontSize].some((v) => !/^\\d+(\\.\\d+)?$/.test(v))} onClick={() => runPdfOperation("Text box", "with-text-box", () => addTextBox(activeFile!, boxText, pageRange, {x:Number(boxX),y:Number(boxY),width:Number(boxWidth)}, Number(boxFontSize), boxColor))}>Place text box</button>
+        <button className="studio-button" type="button" disabled={!activeFile || busy || !boxText.trim() || [boxX,boxY,boxWidth,boxFontSize].some((v) => !/^\d+(\.\d+)?$/.test(v))} onClick={() => runPdfOperation("Text box", "with-text-box", () => addTextBox(activeFile!, boxText, pageRange, {x:Number(boxX),y:Number(boxY),width:Number(boxWidth)}, Number(boxFontSize), boxColor))}>Place text box</button>
         <div className="studio-separator" />
         <h3>Add a shape or line</h3>
         <div className="studio-action-row">
@@ -421,7 +421,7 @@ export default function PdfStudioPage() {
           <label className="studio-field">Width (%)<input type="number" min="1" max="100" value={annotationWidth} onChange={(event) => setAnnotationWidth(event.target.value)} disabled={busy} /></label>
           <label className="studio-field">Height (%)<input type="number" min="1" max="100" value={annotationHeight} onChange={(event) => setAnnotationHeight(event.target.value)} disabled={busy} /></label>
         </div>
-        <button className="studio-button secondary" type="button" disabled={!activeFile || busy || [annotationX,annotationY,annotationWidth,annotationHeight,annotationBorder,annotationOpacity].some((v) => !/^\\d+(\\.\\d+)?$/.test(v))} onClick={() => runPdfOperation("Shape annotation", "annotated", () => addShapeOverlay(activeFile!, pageRange, annotationKind, {x:Number(annotationX),y:Number(annotationY),width:Number(annotationWidth),height:Number(annotationHeight)}, annotationColor, Number(annotationBorder), Number(annotationOpacity)))}>Add shape</button>
+        <button className="studio-button secondary" type="button" disabled={!activeFile || busy || [annotationX,annotationY,annotationWidth,annotationHeight,annotationBorder,annotationOpacity].some((v) => !/^\d+(\.\d+)?$/.test(v))} onClick={() => runPdfOperation("Shape annotation", "annotated", () => addShapeOverlay(activeFile!, pageRange, annotationKind, {x:Number(annotationX),y:Number(annotationY),width:Number(annotationWidth),height:Number(annotationHeight)}, annotationColor, Number(annotationBorder), Number(annotationOpacity)))}>Add shape</button>
         <p className="studio-hint">Text uses the built-in Helvetica font and supports Latin/Western characters. These are page-content overlays, not movable PDF comment annotations after export.</p>
       </div>}
 
