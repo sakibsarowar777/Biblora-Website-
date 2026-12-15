@@ -180,6 +180,7 @@ export type LanguageCode = (typeof languageOptions)[number]["code"];
 const supportedCodes = new Set<string>(translationLanguageOptions.map((item) => item.code.toLowerCase()));
 const languageAliases: Record<string, LanguageCode> = {
   "eng_latn": "en",
+  "kal": "kal_Latn",
   "zho_hans": "zh",
   "ben_beng": "bn",
   "fas_arab": "fa",
@@ -319,6 +320,12 @@ export function getCountryDefaultLanguage(country?: string | null): LanguageCode
   return country ? countryDefaults[country.toUpperCase()] ?? null : null;
 }
 
+function normalizeInterfaceLanguageCode(input?: string | null): LanguageCode | null {
+  if (!input) return null;
+  const base = input.trim().replace(/_/g, "-").split("-")[0].toLowerCase();
+  return languageOptions.find((item) => item.code === base)?.code ?? null;
+}
+
 export function getAcceptLanguage(acceptLanguage?: string | null): LanguageCode | null {
   if (!acceptLanguage) return null;
   const ranked = acceptLanguage.split(",").map((entry) => {
@@ -326,7 +333,7 @@ export function getAcceptLanguage(acceptLanguage?: string | null): LanguageCode 
     return { tag, quality: quality ? Number(quality) : 1 };
   }).sort((a, b) => b.quality - a.quality);
   for (const item of ranked) {
-    const language = normalizeLanguageCode(item.tag);
+    const language = normalizeInterfaceLanguageCode(item.tag);
     if (language) return language;
   }
   return null;
