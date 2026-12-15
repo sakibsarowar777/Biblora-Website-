@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { languageOptions, type LanguageCode } from "@/lib/i18n/languages";
+import { translationLanguageOptions, type LanguageCode } from "@/lib/i18n/languages";
 import { useLanguage } from "@/components/language-provider";
 
 type Book = {
@@ -99,7 +99,7 @@ export default function ReaderPage() {
     <header className="reader-header">
       <div><Link href="/" className="muted">← {t.back}</Link><h1 className="reader-title">{book.title}</h1><p className="muted">{book.author_name || "Unknown author"} · {book.language_code.toUpperCase()}</p></div>
       <label className="reader-controls"><span>{t.choose}</span><select aria-label={t.choose} value={targetLanguage} onChange={(event) => setTargetLanguage(event.target.value as LanguageCode)}>
-        {languageOptions.map((item) => <option key={item.code} value={item.code}>{item.nativeName}</option>)}
+        {translationLanguageOptions.map((item) => <option key={item.code} value={item.code}>{item.nativeName}</option>)}
       </select></label>
     </header>
     <section className="reader-panel">
@@ -119,7 +119,7 @@ export default function ReaderPage() {
       {message && <p className="reader-status">{message}</p>}
       {translatedPage && <div className="reader-pages">
         <article className="reader-page"><h3>Page {translatedPage.page_number} · Original</h3>{translatedPage.source_text}</article>
-        <article className="reader-page"><h3>Page {translatedPage.page_number} · {languageOptions.find((item) => item.code === targetLanguage)?.nativeName}</h3>{translatedPage.translated_text}</article>
+        <article className="reader-page"><h3>Page {translatedPage.page_number} · {translationLanguageOptions.find((item) => item.code === targetLanguage)?.nativeName}</h3>{translatedPage.translated_text}</article>
       </div>}
     </section>
   </main>;
