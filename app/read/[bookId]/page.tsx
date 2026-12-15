@@ -15,8 +15,8 @@ type Book = {
 type TranslatedPage = { page_number: number; source_text: string; translated_text: string };
 
 const labels: Record<string, Record<string, string>> = {
-  en: { back:"Back to library", original:"Original PDF", translation:"Read in another language", choose:"Translation language", translate:"Translate this page", translating:"Translating…", page:"Page", of:"of", previous:"Previous", next:"Next", signIn:"Sign in to translate", loading:"Loading book…", unavailable:"Book is not available.", note:"Machine translation may contain mistakes. Compare important passages with the original.", rights:"Translation is not authorized for this title yet.", keyMissing:"The translation service has not been configured yet.", about:"About this book", bookmark:"Save to my library", removeBookmark:"Remove bookmark", saving:"Saving…", signInSave:"Sign in to save progress and bookmarks", progress:"Reading progress", currentPage:"Current page:", progressSaved:"Reading progress saved.", progressFailed:"Could not save reading progress. Please retry.", bookmarkFailed:"Could not update your bookmark. Please retry.", loadSavedFailed:"Could not load your saved reading data." },
-  bn: { back:"লাইব্রেরিতে ফিরুন", original:"মূল PDF", translation:"অন্য ভাষায় পড়ুন", choose:"অনুবাদের ভাষা", translate:"এই পৃষ্ঠা অনুবাদ করুন", translating:"অনুবাদ হচ্ছে…", page:"পৃষ্ঠা", of:"মোট", previous:"আগের", next:"পরের", signIn:"অনুবাদের জন্য সাইন ইন করুন", loading:"বই লোড হচ্ছে…", unavailable:"বইটি পাওয়া যাচ্ছে না।", note:"মেশিন অনুবাদে ভুল থাকতে পারে। গুরুত্বপূর্ণ অংশ মূল বইয়ের সঙ্গে মিলিয়ে নিন।", rights:"এই বইয়ের অনুবাদের অনুমতি এখনো দেওয়া হয়নি।", keyMissing:"অনুবাদ সেবা এখনো সেটআপ করা হয়নি।", about:"বইটি সম্পর্কে", bookmark:"আমার লাইব্রেরিতে রাখুন", removeBookmark:"বুকমার্ক সরান", saving:"সংরক্ষণ হচ্ছে…", signInSave:"প্রগ্রেস ও বুকমার্ক রাখতে সাইন ইন করুন", progress:"পড়ার অগ্রগতি", currentPage:"বর্তমান পৃষ্ঠা:", progressSaved:"পড়ার অগ্রগতি সংরক্ষিত হয়েছে।", progressFailed:"পড়ার অগ্রগতি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।", bookmarkFailed:"বুকমার্ক পরিবর্তন করা যায়নি। আবার চেষ্টা করুন।", loadSavedFailed:"সংরক্ষিত পড়ার তথ্য লোড করা যায়নি।" },
+  en: { back:"Back to library", original:"Original PDF", translation:"Read in another language", choose:"Translation language", translate:"Translate this page", translating:"Translating…", page:"Page", of:"of", previous:"Previous", next:"Next", goToPage:"Go to page", jump:"Go", invalidPage:"Enter a valid page number.", signIn:"Sign in to translate", loading:"Loading book…", unavailable:"Book is not available.", note:"Machine translation may contain mistakes. Compare important passages with the original.", rights:"Translation is not authorized for this title yet.", keyMissing:"The translation service has not been configured yet.", about:"About this book", bookmark:"Save to my library", removeBookmark:"Remove bookmark", saving:"Saving…", signInSave:"Sign in to save progress and bookmarks", progress:"Reading progress", currentPage:"Current page:", progressSaved:"Reading progress saved.", progressFailed:"Could not save reading progress. Please retry.", bookmarkFailed:"Could not update your bookmark. Please retry.", loadSavedFailed:"Could not load your saved reading data." },
+  bn: { back:"লাইব্রেরিতে ফিরুন", original:"মূল PDF", translation:"অন্য ভাষায় পড়ুন", choose:"অনুবাদের ভাষা", translate:"এই পৃষ্ঠা অনুবাদ করুন", translating:"অনুবাদ হচ্ছে…", page:"পৃষ্ঠা", of:"মোট", previous:"আগের", next:"পরের", goToPage:"পৃষ্ঠায় যান", jump:"যান", invalidPage:"সঠিক পৃষ্ঠা নম্বর লিখুন।", signIn:"অনুবাদের জন্য সাইন ইন করুন", loading:"বই লোড হচ্ছে…", unavailable:"বইটি পাওয়া যাচ্ছে না।", note:"মেশিন অনুবাদে ভুল থাকতে পারে। গুরুত্বপূর্ণ অংশ মূল বইয়ের সঙ্গে মিলিয়ে নিন।", rights:"এই বইয়ের অনুবাদের অনুমতি এখনো দেওয়া হয়নি।", keyMissing:"অনুবাদ সেবা এখনো সেটআপ করা হয়নি।", about:"বইটি সম্পর্কে", bookmark:"আমার লাইব্রেরিতে রাখুন", removeBookmark:"বুকমার্ক সরান", saving:"সংরক্ষণ হচ্ছে…", signInSave:"প্রগ্রেস ও বুকমার্ক রাখতে সাইন ইন করুন", progress:"পড়ার অগ্রগতি", currentPage:"বর্তমান পৃষ্ঠা:", progressSaved:"পড়ার অগ্রগতি সংরক্ষিত হয়েছে।", progressFailed:"পড়ার অগ্রগতি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।", bookmarkFailed:"বুকমার্ক পরিবর্তন করা যায়নি। আবার চেষ্টা করুন।", loadSavedFailed:"সংরক্ষিত পড়ার তথ্য লোড করা যায়নি।" },
   hi: { back:"लाइब्रेरी पर लौटें", original:"मूल PDF", translation:"दूसरी भाषा में पढ़ें", choose:"अनुवाद की भाषा", translate:"इस पृष्ठ का अनुवाद करें", translating:"अनुवाद हो रहा है…", page:"पृष्ठ", of:"में से", previous:"पिछला", next:"अगला", signIn:"अनुवाद के लिए साइन इन करें", loading:"किताब लोड हो रही है…", unavailable:"किताब उपलब्ध नहीं है।", note:"मशीन अनुवाद में त्रुटियाँ हो सकती हैं। महत्वपूर्ण अंश मूल से मिलाएँ।", rights:"इस शीर्षक के अनुवाद की अनुमति नहीं है।", keyMissing:"अनुवाद सेवा अभी कॉन्फ़िगर नहीं हुई है।" },
   es: { back:"Volver a la biblioteca", original:"PDF original", translation:"Leer en otro idioma", choose:"Idioma de traducción", translate:"Traducir esta página", translating:"Traduciendo…", page:"Página", of:"de", previous:"Anterior", next:"Siguiente", signIn:"Inicia sesión para traducir", loading:"Cargando libro…", unavailable:"El libro no está disponible.", note:"La traducción automática puede contener errores. Compara los pasajes importantes con el original.", rights:"La traducción aún no está autorizada para este título.", keyMissing:"El servicio de traducción aún no está configurado." },
   fr: { back:"Retour à la bibliothèque", original:"PDF original", translation:"Lire dans une autre langue", choose:"Langue de traduction", translate:"Traduire cette page", translating:"Traduction…", page:"Page", of:"sur", previous:"Précédent", next:"Suivant", signIn:"Connectez-vous pour traduire", loading:"Chargement du livre…", unavailable:"Livre indisponible.", note:"La traduction automatique peut contenir des erreurs. Comparez les passages importants à l’original.", rights:"La traduction n’est pas encore autorisée pour ce titre.", keyMissing:"Le service de traduction n’est pas encore configuré." },
@@ -46,6 +46,7 @@ export default function ReaderPage() {
   const [book, setBook] = useState<Book | null>(null);
   const [loading, setLoading] = useState(true);
   const [pageNumber, setPageNumber] = useState(1);
+  const [pageInput, setPageInput] = useState("1");
   const [totalPages, setTotalPages] = useState<number | null>(null);
   const [targetLanguage, setTargetLanguage] = useState<LanguageCode>(language);
   const [translatedPage, setTranslatedPage] = useState<TranslatedPage | null>(null);
@@ -189,7 +190,16 @@ export default function ReaderPage() {
     } finally { setBusy(false); }
   }, [book, pageNumber, targetLanguage, t.keyMissing, t.rights]);
 
-  useEffect(() => { setTranslatedPage(null); setError(""); setMessage(""); }, [pageNumber, targetLanguage]);
+  useEffect(() => { setPageInput(String(pageNumber)); setTranslatedPage(null); setError(""); setMessage(""); }, [pageNumber, targetLanguage]);
+
+  function jumpToPage() {
+    const requestedPage = Number(pageInput);
+    if (!Number.isInteger(requestedPage) || requestedPage < 1 || (totalPages !== null && requestedPage > totalPages)) {
+      setError(t.invalidPage);
+      return;
+    }
+    setPageNumber(requestedPage);
+  }
 
   if (loading) return <main className="shell reader-shell"><p className="muted">{t.loading}</p></main>;
   if (!book) return <main className="shell reader-shell"><p className="reader-error">{t.unavailable}</p><Link href="/">{t.back}</Link></main>;
@@ -229,6 +239,11 @@ export default function ReaderPage() {
         <button className="btn" disabled={pageNumber <= 1 || busy} onClick={() => setPageNumber((value) => Math.max(1, value - 1))}>{t.previous}</button>
         <span className="reader-status">{t.page} {pageNumber} {totalPages ? t.of + " " + totalPages : ""}</span>
         <button className="btn" disabled={busy || (totalPages !== null && pageNumber >= totalPages)} onClick={() => setPageNumber((value) => value + 1)}>{t.next}</button>
+        <div className="reader-page-jump">
+          <label htmlFor="reader-page-number">{t.goToPage}</label>
+          <input id="reader-page-number" type="number" min={1} max={totalPages ?? undefined} inputMode="numeric" value={pageInput} disabled={busy} onChange={(event) => setPageInput(event.target.value)} />
+          <button className="btn" type="button" disabled={busy} onClick={jumpToPage}>{t.jump}</button>
+        </div>
         <button className="btn primary" disabled={busy || targetLanguage === book.language_code.split("-")[0].toLowerCase()} onClick={loadTranslation}>{busy ? t.translating : t.translate}</button>
       </div>
       {!translatedPage && <p className="reader-status">{t.note}</p>}
