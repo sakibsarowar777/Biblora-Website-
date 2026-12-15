@@ -14,7 +14,8 @@ This is a code audit, not a claim that every feature has been tested in a browse
 - Private PDF endpoint streams an approved book from the private `book-files` bucket.
 - Reader route calls a server translation endpoint page by page. It loads and saves per-user bookmarks and reading progress using the existing `bookmarks` and `reading_progress` tables, restores the saved page, supports previous/next/direct page-number navigation, and directs the PDF frame to the selected page. Browser/device and real-user testing are still outstanding.
 - Translation API enforces sign-in, approved-book visibility, rights eligibility, 50 MB PDF size limit, a daily new-page quota RPC, and per-user translation page cache.
-- PDF Studio currently selects a local PDF and previews/downloads the original. Translation settings are UI only; engine is not connected. Other Studio tools are explicitly marked in development.
+- PDF Studio now processes files in the browser using `pdf-lib` 1.17.1. Available local operations: merge up to 20 PDFs; extract page ranges; delete selected pages; reorder every page; rotate selected pages; add text and watermark overlays; create PDFs from JPG/PNG images or Latin/Western text; and re-save PDFs using object streams. Per-file processing is limited to 50 MB, combined input to 100 MB, and output to 500 pages. The files are not uploaded by these operations.
+- PDF Studio limitations: structural optimization is not image/scanned-page recompression and may not shrink a file; overlay/text creation uses built-in Western/Latin fonts; password-protected PDF handling, OCR, PDF-to-image/text export, precise content editing/cropping, and AI translation remain unavailable or in development. The translation engine is not connected.
 - Offline Vault stores user-selected PDFs encrypted in browser IndexedDB using Web Crypto AES-GCM.
 - PWA manifest and service worker exist. Current service worker caches the shell and same-origin static assets; API routes are excluded.
 - Separate FastAPI + llama.cpp translation-engine source and Docker Compose are present. Model files download on the engine host at first start; they are not in the website bundle or Git repository.
@@ -30,7 +31,7 @@ This is a code audit, not a claim that every feature has been tested in a browse
 2. The website translation API depends on `BIBLORA_TRANSLATION_URL` and `BIBLORA_ENGINE_API_KEY`; no working production connection has been verified in this audit.
 3. The translation engine has not been started or health-checked on a real host. Docker/Compose syntax, model download, inference, and projector compatibility remain unverified.
 4. The scanned-page path and PDF output reconstruction are not yet proven end-to-end. Current API returns translated page text, not a faithfully rebuilt translated PDF.
-5. PDF Studio tool cards are mostly placeholders and must not be represented as working operations.
+5. PDF Studio has working browser-local operations for merge, extract/delete/reorder/rotate pages, text/watermark overlays, image/text-to-PDF creation and structural optimization. True scan/image compression, OCR, PDF-to-image/text export, password protection, precise editing and AI translation are still pending.
 6. The service worker's offline behavior is limited to the app shell/static assets; it does not provide an offline copy of the entire catalogue or PDFs.
 7. The 2B Android model is not suitable as a universal 4 GB RAM baseline. The 4 GB path needs lightweight local tools and a separately validated compact model or explicit-consent remote translation.
 8. A Vercel production deployment could not be resolved as linked to this GitHub repository in the latest deployment lookup. Deployment linkage and production URL must be reconciled before release.
@@ -46,8 +47,15 @@ This is a code audit, not a claim that every feature has been tested in a browse
 - Added `/account` for display name/preferred-language updates and `/account/password` for password recovery completion. Added a password-reset request flow on `/login` and same-origin auth callback redirect validation.
 - Added a session-aware My Library link to the homepage and direct page-number jump in the reader.
 - Added a GitHub Actions production build workflow. The build on commit `3937886ea27e43a3f44738bbf5735ee00804ea10` completed successfully, including TypeScript validation.
+- Implemented a local PDF Studio processing engine and UI. GitHub Actions production build passed on commit `1676c3355524f5b20bd194aa52ec0f54460b8600` with Node.js 22.
 - Verified the live Supabase project is healthy and inspected the actual `books`, `bookmarks`, and `reading_progress` columns and RLS policies. The `books` table currently has zero rows, so book-level interaction testing remains blocked until an approved test book is present.
 - Added `.github/workflows/build.yml`. The production build and TypeScript check passed in GitHub Actions on commit `3937886ea27e43a3f44738bbf5735ee00804ea10` (Node.js 22, CI placeholder Supabase URL/key). This verifies the web build only; it does not verify live Supabase auth, email delivery, PDF access, translation inference, or device behavior. The repository still has no committed package lockfile, so transitive dependency resolution is not fully locked.
+
+## PDF Studio verification and remaining work
+
+- The Studio web bundle compiles and passes TypeScript in GitHub Actions. Runtime tests with real user PDFs, unusually large files, malformed documents, mobile low-memory devices, and browser download behavior are still required.
+- OCR, scan/image recompression, PDF page-to-image/text export, password protection/unlock, Unicode font embedding, precise content editing/cropping, signatures and AI translation are not delivered by this batch.
+- The current “Optimize” operation rewrites the PDF using object streams only. It does not re-encode embedded images, and it reports the resulting size so users can compare.
 
 ## Remaining verification for account and reader
 
