@@ -1,0 +1,64 @@
+services:
+  model-download:
+    image: alpine:3.21
+    restart: "no"
+    volumes:
+      - model-data:/models
+    command: >-
+      sh -c '
+        apk add --no-cache curl ca-certificates &&
+        if [ ! -s /models/Index-Translate-2B.Q4_K_M.gguf ]; then
+          curl -fL --retry 5 --retry-delay 3
+          https://huggingface.co/IndexTeam/Index-Translate-2B-GGUF/resolve/0a622669d15a139787818187e6263d19e4a1ffb5/Index-Translate-2B.Q4_K_M.gguf
+          -o /models/Index-Translate-2B.Q4_K_M.gguf;
+        fi &&
+        if [ ! -s /models/Index-Translate-2B.mmproj-Q8_0.gguf ]; then
+          curl -fL --retry 5 --retry-delay 3
+          https://huggingface.co/IndexTeam/Index-Translate-2B-GGUF/resolve/0a622669d15a139787818187e6263d19e4a1ffb5/Index-Translate-2B.mmproj-Q8_0.gguf
+          -o /models/Index-Translate-2B.mmproj-Q8_0.gguf;
+        fi
+      '
+
+  model:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    restart: unless-stopped
+    depends_on:
+      model-download:
+        condition: service_completed_successfully
+    volumes:
+      - model-data:/models:ro
+    command:
+      - -m
+      - /models/Index-Translate-2B.Q4_K_M.gguf
+      - --mmproj
+      - /models/Index-Translate-2B.mmproj-Q8_0.gguf
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --alias
+      - Biblora-Index-Translate-2B
+      - --ctx-size
+      - "8192"
+      - --jinja
+      - --chat-template-kwargs
+      - '{"enable_thinking":false}'
+      - --temp
+      - "0"
+    # Model port is private to the Docker network. Do not publish it publicly.
+
+  translation-api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - model
+    env_file:
+      - .env
+    environment:
+      MODEL_BASE_URL: http://model:8000/v1
+      MODEL_NAME: Biblora-Index-Translate-2B
+    ports:
+      - "127.0.0.1:8090:8090"
+
+volumes:
+  model-data:
