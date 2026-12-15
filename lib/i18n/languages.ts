@@ -175,7 +175,7 @@ export const languageOptions = [
   { code: "fa", label: "Persian", nativeName: "فارسی", dir: "rtl" },
 ] as const;
 
-export type LanguageCode = (typeof languageOptions)[number]["code"];
+export type LanguageCode = (typeof translationLanguageOptions)[number]["code"];
 
 const supportedCodes = new Set<string>(translationLanguageOptions.map((item) => item.code.toLowerCase()));
 const languageAliases: Record<string, LanguageCode> = {
