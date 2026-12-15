@@ -116,16 +116,26 @@ export default function Home() {
         <AccountLink signedInLabel={t.myLibrary} signedOutLabel={t.signin} />
       </div>
     </header>
-    <section className="hero">
-      <div className="eyebrow">{t.badge}</div><h1>{t.lead}</h1><p>{t.intro}</p>
-      <div className="search"><input aria-label={t.search} value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} placeholder={t.search}/><a className="btn primary" href="#discover">{t.explore}</a></div>
-      <p className="locale-note">{t.languageNote}</p>
+    <section className="hero universe-hero">
+      <div className="hero-copy">
+        <div className="eyebrow"><span className="signal-dot" />{t.badge}</div><h1>{t.lead}</h1><p>{t.intro}</p>
+        <div className="search"><input aria-label={t.search} value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} placeholder={t.search}/><a className="btn primary" href="#discover">{t.explore}<span aria-hidden="true"> ↗</span></a></div>
+        <p className="locale-note">{t.languageNote}</p>
+      </div>
+      <div className="universe-art" aria-hidden="true">
+        <div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="orbit orbit-three" />
+        <div className="portal-core"><span> B </span></div>
+        <div className="floating-book book-one" /><div className="floating-book book-two" /><div className="floating-book book-three" />
+        <span className="star star-a">✦</span><span className="star star-b">✧</span><span className="star star-c">✦</span>
+        <span className="orbit-caption">THE INFINITE ARCHIVE · EST. EVERYWHERE</span>
+      </div>
+      <div className="hero-index"><span>01 / 04</span><span>ENTER THE UNKNOWN</span><span className="index-line" /></div>
     </section>
-    <section className="section" id="categories"><h2>{t.categories}</h2><div className="grid">
+    <section className="section world-section" id="categories"><div className="section-kicker">01 — CHOOSE A REALM</div><h2>{t.categories}</h2><p className="world-intro">A different atmosphere behind every doorway. Follow your curiosity.</p><div className="grid">
       <button className={"tile" + (selected === "all" ? " selected" : "")} onClick={() => { setSelected("all"); setPage(0); }}><small>✦</small><h3>{t.all}</h3></button>
       {categories.map((category) => <button className={"tile" + (selected === category.id ? " selected" : "")} key={category.id} onClick={() => { setSelected(category.id); setPage(0); }}><small>{category.icon || "✧"}</small><h3>{category.name?.[language] || category.name?.en || category.slug}</h3></button>)}
     </div></section>
-    <section className="section" id="discover"><div className="eyebrow">{t.collection}</div><h2>{t.explore}</h2><p className="muted">{t.sub}</p>
+    <section className="section archive-section" id="discover"><div className="section-kicker">02 — THE LIVING ARCHIVE</div><div className="archive-heading"><div><div className="eyebrow">{t.collection}</div><h2>{t.explore}</h2><p className="muted">{t.sub}</p></div><div className="archive-stamp">BIBLORA<br/><span>OPEN WORLDS</span></div></div>
       <div style={{display:"flex",gap:12,flexWrap:"wrap",alignItems:"center",margin:"18px 0"}}>
         <label style={{display:"grid",gap:5,fontSize:13}}>{catalogueText.language}
           <select value={languageFilter} onChange={(event) => { setLanguageFilter(event.target.value); setPage(0); }} style={{minHeight:42,padding:"8px 12px",borderRadius:10,background:"#111a31",color:"#fff",border:"1px solid #ffffff30"}}>
@@ -152,7 +162,7 @@ export default function Home() {
         <button className="btn" disabled={(page + 1) * pageSize >= totalBooks} onClick={() => setPage((current) => current + 1)}>{catalogueText.next}</button>
       </div>}
     </section>
-    <section className="section" id="about"><h2>{t.mission}</h2><p className="muted">{t.missionText}</p></section>
+    <section className="section mission-world" id="about"><div className="mission-mark">∞</div><div><div className="section-kicker">03 — WHY THIS WORLD EXISTS</div><h2>{t.mission}</h2><p className="muted">{t.missionText}</p></div><div className="mission-coordinate">KNOWLEDGE HAS<br/>NO FINAL FRONTIER</div></section>
     <footer className="footer">Biblora · One World. Endless Books.</footer>
   </div></main>;
 }
