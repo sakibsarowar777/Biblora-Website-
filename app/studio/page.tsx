@@ -4,6 +4,9 @@ import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import {
   addTextNote,
+  addPageNumbers,
+  highlightPages,
+  updatePdfMetadata,
   addWatermark,
   deletePages,
   extractPages,
@@ -18,13 +21,16 @@ import {
   type PdfResult,
 } from "@/lib/pdf-studio";
 
-type ToolTab = "pages" | "rotate" | "merge" | "edit" | "create" | "optimize";
+type ToolTab = "pages" | "rotate" | "merge" | "edit" | "number" | "highlight" | "metadata" | "create" | "optimize";
 
 const tabs: { id: ToolTab; label: string }[] = [
   { id: "pages", label: "Split & organize" },
   { id: "rotate", label: "Rotate" },
   { id: "merge", label: "Merge" },
-  { id: "edit", label: "Add text & watermark" },
+  { id: "edit", label: "Text & watermark" },
+  { id: "number", label: "Page numbers" },
+  { id: "highlight", label: "Highlight" },
+  { id: "metadata", label: "Document info" },
   { id: "create", label: "Create PDF" },
   { id: "optimize", label: "Optimize" },
 ];
@@ -52,6 +58,13 @@ export default function PdfStudioPage() {
   const [note, setNote] = useState("");
   const [documentText, setDocumentText] = useState("");
   const [documentTitle, setDocumentTitle] = useState("My Biblora document");
+  const [numberStart, setNumberStart] = useState("1");
+  const [numberPosition, setNumberPosition] = useState<"bottom-center" | "bottom-right" | "top-right">("bottom-center");
+  const [highlightColor, setHighlightColor] = useState<"yellow" | "blue" | "green">("yellow");
+  const [metaTitle, setMetaTitle] = useState("");
+  const [metaAuthor, setMetaAuthor] = useState("");
+  const [metaSubject, setMetaSubject] = useState("");
+  const [metaKeywords, setMetaKeywords] = useState("");
   const [busy, setBusy] = useState(false);
   const [previewUrl, setPreviewUrl] = useState("");
   const [pageCount, setPageCount] = useState<number | null>(null);
@@ -207,7 +220,7 @@ export default function PdfStudioPage() {
     <section className="studio-hero">
       <div className="studio-kicker">YOUR PRIVATE DOCUMENT WORKSPACE</div>
       <h1>PDF Studio</h1>
-      <p>Merge, split, organize, rotate and annotate PDF files without sending them to a server.</p>
+      <p>Advanced PDF tools for document cleanup, page control, annotations and metadata — processed privately in your browser.</p>
       <div className="studio-privacy">🔒 Local processing: selected PDF and image files stay in this browser. They are not uploaded to Biblora or published to the library.</div>
     </section>
 
@@ -303,6 +316,12 @@ export default function PdfStudioPage() {
         <p className="studio-hint">Overlay text currently uses built-in PDF fonts with Western/Latin character support. Full Unicode font embedding is a separate step.</p>
       </div>}
 
+    {tab === "number" && <div className="studio-tool-panel"><h3>Automatic page numbering</h3><p>Add clean page numbers to every page. Biblora creates a new copy.</p><label className="studio-field">Start numbering at<input type="number" min="1" max="999999" value={numberStart} onChange={(event) => setNumberStart(event.target.value)} disabled={!activeFile || busy} /></label><label className="studio-field">Position<select value={numberPosition} onChange={(event) => setNumberPosition(event.target.value as typeof numberPosition)} disabled={!activeFile || busy}><option value="bottom-center">Bottom · center</option><option value="bottom-right">Bottom · right</option><option value="top-right">Top · right</option></select></label><button className="studio-button" type="button" disabled={!activeFile || busy || !/^[1-9][0-9]{0,5}$/.test(numberStart)} onClick={() => runPdfOperation("Page numbering", "numbered", () => addPageNumbers(activeFile!, numberPosition, Number(numberStart)))}>Add page numbers</button></div>}
+
+    {tab === "highlight" && <div className="studio-tool-panel"><h3>Highlight selected pages</h3><p>Add a transparent review band to selected pages. Precise text-selection annotation is a separate advanced canvas feature.</p><label className="studio-field">Pages<input value={pageRange} onChange={(event) => setPageRange(event.target.value)} placeholder="all or 1, 3-5" disabled={!activeFile || busy} /></label><label className="studio-field">Highlight colour<select value={highlightColor} onChange={(event) => setHighlightColor(event.target.value as typeof highlightColor)} disabled={!activeFile || busy}><option value="yellow">Yellow</option><option value="blue">Blue</option><option value="green">Green</option></select></label><button className="studio-button" type="button" disabled={!activeFile || busy} onClick={() => runPdfOperation("Highlight overlay", "highlighted", () => highlightPages(activeFile!, pageRange, highlightColor))}>Apply highlight band</button></div>}
+
+    {tab === "metadata" && <div className="studio-tool-panel"><h3>Edit document properties</h3><p>Update searchable PDF metadata without changing visible page content.</p><label className="studio-field">Document title<input value={metaTitle} onChange={(event) => setMetaTitle(event.target.value)} maxLength={200} disabled={!activeFile || busy} /></label><label className="studio-field">Author<input value={metaAuthor} onChange={(event) => setMetaAuthor(event.target.value)} maxLength={120} disabled={!activeFile || busy} /></label><label className="studio-field">Subject<input value={metaSubject} onChange={(event) => setMetaSubject(event.target.value)} maxLength={300} disabled={!activeFile || busy} /></label><label className="studio-field">Keywords (comma separated)<input value={metaKeywords} onChange={(event) => setMetaKeywords(event.target.value)} maxLength={500} disabled={!activeFile || busy} /></label><button className="studio-button" type="button" disabled={!activeFile || busy} onClick={() => runPdfOperation("Metadata update", "metadata-edited", () => updatePdfMetadata(activeFile!, { title: metaTitle, author: metaAuthor, subject: metaSubject, keywords: metaKeywords }))}>Save document properties</button></div>}
+
       {tab === "create" && <div className="studio-tool-panel">
         <h3>Create a new PDF</h3>
         <label className="studio-field">Create from JPG / PNG images
@@ -338,9 +357,9 @@ export default function PdfStudioPage() {
         <article className="tool-card"><div className="tool-icon">▤</div><h3>Merge & split</h3><p>Combine PDFs or export a selected page range.</p><small className="ready">Available locally</small></article>
         <article className="tool-card"><div className="tool-icon">◫</div><h3>Organize & rotate</h3><p>Delete pages, reorder the full document or rotate selected pages.</p><small className="ready">Available locally</small></article>
         <article className="tool-card"><div className="tool-icon">✎</div><h3>Text & watermark</h3><p>Overlay short notes and watermark text on chosen pages.</p><small className="ready">Available locally</small></article>
-        <article className="tool-card"><div className="tool-icon">＋</div><h3>Create PDF</h3><p>Create PDFs from JPG/PNG images or Latin/Western text.</p><small className="ready">Available locally</small></article>
+        <article className="tool-card"><div className="tool-icon">№</div><h3>Page numbering & metadata</h3><p>Number every page and update title, author, subject and keywords.</p><small className="ready">Available locally</small></article><article className="tool-card"><div className="tool-icon">＋</div><h3>Create PDF</h3><p>Create PDFs from JPG/PNG images or Latin/Western text.</p><small className="ready">Available locally</small></article>
         <article className="tool-card"><div className="tool-icon">⇩</div><h3>Structure optimize</h3><p>Re-save using PDF object streams; image recompression is not included.</p><small className="ready">Available locally</small></article>
-        <article className="tool-card"><div className="tool-icon">文</div><h3>AI translation</h3><p>Page-by-page translation after the separate engine is connected.</p><small>Engine connection pending</small></article>
+        <article className="tool-card"><div className="tool-icon">✧</div><h3>Highlight overlay</h3><p>Add transparent review bands to selected pages.</p><small className="ready">Available locally</small></article><article className="tool-card"><div className="tool-icon">文</div><h3>AI translation</h3><p>Page-by-page translation after the separate engine is connected.</p><small>Engine connection pending</small></article>
         <article className="tool-card"><div className="tool-icon">⌕</div><h3>OCR</h3><p>Recognize text in scanned pages with a validated OCR pipeline.</p><small>In development</small></article>
         <article className="tool-card"><div className="tool-icon">⇄</div><h3>PDF to images / text</h3><p>Page rendering and searchable text export need a dedicated export pipeline.</p><small>In development</small></article>
       </div>
