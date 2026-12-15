@@ -106,3 +106,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  .personal-library-actions .btn{flex:1}
  .personal-library-books{grid-template-columns:1fr}
 }
+
+
+.reader-page-jump{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.reader-page-jump label{font-size:12px;color:var(--muted)}
+.reader-page-jump input{width:76px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#090d1f;color:#f7f5ff;padding:8px;font:inherit}
+.reader-page-jump .btn{min-height:44px;padding:9px 14px}
