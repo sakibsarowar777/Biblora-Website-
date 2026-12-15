@@ -508,8 +508,8 @@ export async function addImageStamp(
   let image;
   try {
     const bytes = await imageFile.arrayBuffer();
-    if (imageFile.type === "image/png" || /\\.png$/i.test(imageFile.name)) image = await document.embedPng(bytes);
-    else if (imageFile.type === "image/jpeg" || /\\.jpe?g$/i.test(imageFile.name)) image = await document.embedJpg(bytes);
+    if (imageFile.type === "image/png" || /\.png$/i.test(imageFile.name)) image = await document.embedPng(bytes);
+    else if (imageFile.type === "image/jpeg" || /\.jpe?g$/i.test(imageFile.name)) image = await document.embedJpg(bytes);
     else throw new Error("Use a PNG or JPG stamp image.");
   } catch (error) {
     if (error instanceof Error && error.message === "Use a PNG or JPG stamp image.") throw error;
@@ -612,8 +612,8 @@ export async function addTextBox(
     let y = height - height * placement.y / 100 - fontSize;
     const lineHeight = fontSize * 1.35;
     const lines: string[] = [];
-    for (const paragraph of content.split(/\\r?\\n/)) {
-      const words = paragraph.split(/\\s+/).filter(Boolean);
+    for (const paragraph of content.split(/\r?\n/)) {
+      const words = paragraph.split(/\s+/).filter(Boolean);
       let line = "";
       for (const word of words) {
         const candidate = line ? line + " " + word : word;
