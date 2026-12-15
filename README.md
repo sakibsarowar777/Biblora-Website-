@@ -2,59 +2,63 @@
 
 **One World. Endless Books.**
 
-Biblora is a free multilingual book library. This repository contains the Next.js application, Supabase integration, reader routes, and an initial PDF text-translation workflow.
+Biblora is a free multilingual book library. This repository contains the Next.js web application, Supabase integration, PDF reader, and the integration point for Biblora's self-hosted translation engine.
 
-## Current capabilities
+## Current web application
 
-- Country-aware language suggestion using Vercel's `x-vercel-ip-country` request header, with browser-language fallback and a manual language selector.
-- Interface translations for English, Bengali, Hindi, Urdu, Arabic, Spanish, French, Portuguese, German, Russian, Chinese, Japanese, Korean, Indonesian, Turkish, Swahili, Vietnamese, Thai, Malay, and Persian.
+- Country-aware interface language suggestion using Vercel's `x-vercel-ip-country` header, browser-language fallback, and a manual interface-language selector.
+- Interface translations for 20 languages.
+- Translation target selector for the multilingual model language inventory (150 model-supported language entries; regional/script variants may be represented separately).
 - Approved-book catalogue backed by Supabase.
 - Private PDF streaming for approved books.
-- Per-page PDF text extraction using Mozilla PDF.js and on-demand machine translation through Google Cloud Translation Basic.
-- Private per-user translation cache keyed by book file checksum, target language, and account. Cross-user translation sharing is disabled until translations can be quality-reviewed.
-- Rights-aware translation gate: public-domain books can be translated; original works can be translated by their uploader; other titles require an explicit administrator/rights-holder `allow_translation` approval.
-- Daily translation quota of 10 newly translated pages per authenticated account.
+- Per-page PDF text extraction using Mozilla PDF.js.
+- Translation requests go only to the separately hosted Biblora Translation Engine. There is no Google Cloud Translation, Azure Translator, or third-party translation API fallback.
+- Rights-aware translation gate: public-domain books can be translated; original works can be translated by their uploader; other titles require explicit administrator/rights-holder approval.
+- Private per-user translation cache keyed by book checksum and target language.
+- Daily limit of 10 newly translated pages per authenticated account to protect the self-hosted machine from overload.
+
+## Self-hosted translation engine
+
+The `translation-engine/` folder contains a separate FastAPI service and Docker Compose deployment.
+
+- Model: Index-Translate-2B, an open-weight multilingual model supporting 150 languages.
+- Runtime: llama.cpp with the official Q4_K_M GGUF quantization.
+- Scanned PDFs: the model's native vision projector reads a rendered PDF page and returns extracted source text plus the translation. No hosted OCR or translation API is called.
+- Text pages: PDF.js extracts selectable text in the Next.js app; the local model translates it.
+- The model server is private to the Docker network. The API service uses a shared bearer secret and is bound to localhost by default.
+
+Read `translation-engine/README.md` before running the model server. The first start downloads approximately 1.7 GB of model and vision files. After model files are present, inference is local; no translation content is sent to Google or Bilibili.
+
+### Connect Vercel to your own engine
+
+Set these **server-only** environment variables in Vercel:
+
+```dotenv
+BIBLORA_TRANSLATION_URL=https://your-own-translation-host.example
+BIBLORA_ENGINE_API_KEY=the-same-long-random-secret-used-by-the-engine
+```
+
+Do not prefix the secret with `NEXT_PUBLIC_` and never commit the real secret. Vercel hosts the website only; it does not run the large translation model.
 
 ## Environment
-
-Set these values in Vercel Project Settings → Environment Variables:
 
 ```dotenv
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
-GOOGLE_TRANSLATE_API_KEY=
+BIBLORA_TRANSLATION_URL=
+BIBLORA_ENGINE_API_KEY=
 ```
 
-`GOOGLE_TRANSLATE_API_KEY` is server-only. Do not rename it with a `NEXT_PUBLIC_` prefix, do not commit a real key, and restrict the Google API key to the Cloud Translation API. Google Cloud billing may apply; do not enable it until the project owner has reviewed the provider's pricing and limits.
+## Translation limitations and quality
 
-## PDF translation notes
-
-- The first implementation translates one PDF page per request to keep processing bounded.
-- The PDF must contain selectable text. Image-only/scanned pages return `OCR_REQUIRED`; an OCR provider and a safe PDF rasterization pipeline still need to be configured.
-- Translation output is machine-generated and may contain errors. It must not be treated as a certified translation, especially for medical, legal, financial, or safety-critical text.
-- PDF layout recreation, tables, diagrams, complex equations, and embedded text in images are not yet preserved in a new translated PDF. The reader currently shows original PDF and translated text side by side.
-- Translations are only enabled for public-domain books, an uploader's own original work, or books explicitly approved for derivative translation.
-
-## Database migrations
-
-The Supabase project requires the migrations:
-- `biblora_pdf_translation_engine`
-- `allow_independent_translation_builds`
-- `translation_daily_cost_guard`
-- `harden_translation_cache_ownership`
-
-The schema adds `books.allow_translation`, `book_translations`, `book_translation_pages`, RLS policies, and the per-user daily quota function.
-
-## Local development
-
-1. Copy `.env.example` to `.env.local`.
-2. Fill in the Supabase public URL and publishable key.
-3. Add a Google Cloud Translation Basic API key to `GOOGLE_TRANSLATE_API_KEY` only after reviewing billing and API restrictions.
-4. Run `npm install`.
-5. Run `npm run dev` and open `http://localhost:3000`.
+- The published model inventory covers 150 languages. The availability and quality of each language pair are not equal; low-resource pairs need separate human-reviewed tests.
+- Machine translation is not guaranteed to be error-free or certified. Medical, legal, financial, safety-critical, and academic material should be checked against the source.
+- Scanned-page reconstruction currently returns extracted and translated text for the reader. Exact re-creation of a print-ready PDF with every original font, image, table, equation, and page layout is a separate development task.
+- The first engine deployment uses the 2B Q4 model to fit modest self-hosted hardware. A larger 9B model can be adopted later when suitable GPU memory is available.
+- Local inference removes per-character API charges, but the computer/server still needs electricity, storage, memory, and network access for the website to reach it. A public 24/7 service needs an always-on host.
 
 ## Rights and publishing
 
 Only publish public-domain works, Creative Commons works whose exact licence permits the intended use, original works, or works covered by documented authorization. An `authorized` status alone does not imply permission to create derivative translations; use `books.allow_translation` only after the rights holder or an administrator has verified that permission.
 
-Never expose Supabase service-role keys, Google translation keys, or other server credentials to the browser.
+Never expose Supabase service-role keys or the Biblora engine secret to the browser.
