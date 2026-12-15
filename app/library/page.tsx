@@ -35,7 +35,7 @@ const labels = {
     removeFailed: "Could not remove this bookmark. Please retry.",
     signOutFailed: "Sign out failed. Please try again.", page: "Page",
     of: "of", savedOn: "Saved", lastRead: "Last read", account: "Signed in as",
-    password: "Change password", percent: "complete",
+    password: "Change password", settings: "Account settings", percent: "complete",
   },
   bn: {
     title: "আমার লাইব্রেরি", subtitle: "আপনার সংরক্ষিত বই ও পড়ার অগ্রগতি এক জায়গায়।",
@@ -49,7 +49,7 @@ const labels = {
     removeFailed: "বুকমার্ক সরানো যায়নি। আবার চেষ্টা করুন।",
     signOutFailed: "সাইন আউট করা যায়নি। আবার চেষ্টা করুন।", page: "পৃষ্ঠা",
     of: "মোট", savedOn: "সংরক্ষণের তারিখ", lastRead: "সর্বশেষ পড়েছেন", account: "সাইন ইন করেছেন",
-    password: "পাসওয়ার্ড পরিবর্তন", percent: "সম্পন্ন",
+    password: "পাসওয়ার্ড পরিবর্তন", settings: "অ্যাকাউন্ট সেটিংস", percent: "সম্পন্ন",
   },
 };
 
@@ -171,7 +171,7 @@ export default function PersonalLibraryPage() {
         <p className="reader-status">{t.account}: <strong>{email}</strong></p>
       </div>
       <div className="personal-library-actions">
-        <Link className="btn" href="/account/password">{t.password}</Link>
+        <Link className="btn" href="/account">{t.settings}</Link><Link className="btn" href="/account/password">{t.password}</Link>
         <button className="btn" type="button" disabled={signingOut} onClick={signOut}>{signingOut ? t.signingOut : t.signOut}</button>
       </div>
     </header>
