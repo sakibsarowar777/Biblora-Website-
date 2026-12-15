@@ -4,17 +4,20 @@ services:
     restart: "no"
     volumes:
       - model-data:/models
+    environment:
+      MODEL_REVISION: "0a622669d15a139787818187e6263d19e4a1ffb5"
     command: >-
       sh -c '
         apk add --no-cache curl ca-certificates &&
+        REVISION="$MODEL_REVISION" &&
         if [ ! -s /models/Index-Translate-2B.Q4_K_M.gguf ]; then
           curl -fL --retry 5 --retry-delay 3
-          https://huggingface.co/IndexTeam/Index-Translate-2B-GGUF/resolve/main/Index-Translate-2B.Q4_K_M.gguf
+          "https://huggingface.co/IndexTeam/Index-Translate-2B-GGUF/resolve/$REVISION/Index-Translate-2B.Q4_K_M.gguf"
           -o /models/Index-Translate-2B.Q4_K_M.gguf;
         fi &&
         if [ ! -s /models/Index-Translate-2B.mmproj-Q8_0.gguf ]; then
           curl -fL --retry 5 --retry-delay 3
-          https://huggingface.co/IndexTeam/Index-Translate-2B-GGUF/resolve/main/Index-Translate-2B.mmproj-Q8_0.gguf
+          "https://huggingface.co/IndexTeam/Index-Translate-2B-GGUF/resolve/$REVISION/Index-Translate-2B.mmproj-Q8_0.gguf"
           -o /models/Index-Translate-2B.mmproj-Q8_0.gguf;
         fi
       '
@@ -45,7 +48,7 @@ services:
       - '{"enable_thinking":false}'
       - --temp
       - "0"
-    # Model port is private to the Docker network. Do not publish it publicly.
+    # Private Docker network only. Never publish port 8000 publicly.
 
   translation-api:
     build: .
