@@ -21,7 +21,7 @@ import {
   type PdfResult,
 } from "@/lib/pdf-studio";
 
-type ToolTab = "pages" | "rotate" | "merge" | "edit" | "number" | "highlight" | "metadata" | "create" | "optimize";
+type ToolTab = "pages" | "duplicate" | "crop" | "rotate" | "merge" | "edit" | "number" | "highlight" | "metadata" | "create" | "optimize";
 
 const tabs: { id: ToolTab; label: string }[] = [
   { id: "pages", label: "Split & organize" },
@@ -272,6 +272,24 @@ export default function PdfStudioPage() {
           <input value={pageOrder} onChange={(event) => setPageOrder(event.target.value)} placeholder="2, 1, 3, 4" disabled={!activeFile || busy} />
         </label>
         <button className="studio-button secondary" type="button" disabled={!activeFile || busy} onClick={() => runPdfOperation("Page reordering", "reordered", () => reorderPages(activeFile!, pageOrder))}>Apply page order</button>
+      </div>}
+
+      {tab === "duplicate" && <div className="studio-tool-panel">
+        <h3>Duplicate selected pages</h3><p>Keep the original pages and append copies of the selected pages in the order entered.</p>
+        <label className="studio-field">Pages to duplicate<input value={pageRange} onChange={(event) => setPageRange(event.target.value)} placeholder="1, 3-5" disabled={!activeFile || busy} /></label>
+        <button className="studio-button" type="button" disabled={!activeFile || busy} onClick={() => runPdfOperation("Page duplication", "duplicated", () => duplicatePages(activeFile!, pageRange))}>Duplicate selected pages</button>
+      </div>}
+
+      {tab === "crop" && <div className="studio-tool-panel">
+        <h3>Crop page margins</h3><p>Set the visible crop box for selected pages. Measurements use PDF points (72 pt = 1 inch); original page content is not erased.</p>
+        <label className="studio-field">Pages<input value={pageRange} onChange={(event) => setPageRange(event.target.value)} placeholder="all or 1, 3-5" disabled={!activeFile || busy} /></label>
+        <div className="studio-action-row">
+          <label className="studio-field">Top (pt)<input type="number" min="0" max="2000" value={cropTop} onChange={(event) => setCropTop(event.target.value)} disabled={!activeFile || busy} /></label>
+          <label className="studio-field">Right (pt)<input type="number" min="0" max="2000" value={cropRight} onChange={(event) => setCropRight(event.target.value)} disabled={!activeFile || busy} /></label>
+          <label className="studio-field">Bottom (pt)<input type="number" min="0" max="2000" value={cropBottom} onChange={(event) => setCropBottom(event.target.value)} disabled={!activeFile || busy} /></label>
+          <label className="studio-field">Left (pt)<input type="number" min="0" max="2000" value={cropLeft} onChange={(event) => setCropLeft(event.target.value)} disabled={!activeFile || busy} /></label>
+        </div>
+        <button className="studio-button" type="button" disabled={!activeFile || busy || [cropTop,cropRight,cropBottom,cropLeft].some((value) => !/^\\d+(\\.\\d+)?$/.test(value))} onClick={() => runPdfOperation("Page crop", "cropped", () => cropPages(activeFile!, pageRange, {top:Number(cropTop),right:Number(cropRight),bottom:Number(cropBottom),left:Number(cropLeft)}))}>Apply crop box</button>
       </div>}
 
       {tab === "rotate" && <div className="studio-tool-panel">
