@@ -27,7 +27,7 @@ const labels = {
     title: "My library", subtitle: "Your saved books and reading journey, together in one place.",
     back: "Back to Biblora", saved: "Saved books", continue: "Continue reading",
     search: "Search your books…", read: "Read book", resume: "Continue",
-    remove: "Remove bookmark", removing: "Removing…", noSaved: "No saved books yet.",
+    remove: "Remove bookmark", details: "Details", removing: "Removing…", noSaved: "No saved books yet.",
     noProgress: "Your reading progress will appear here after you open a book.",
     emptySearch: "No books match this search.", signOut: "Sign out", signingOut: "Signing out…",
     loading: "Loading your library…", loginRequired: "Sign in to view your personal library.",
@@ -41,7 +41,7 @@ const labels = {
     title: "আমার লাইব্রেরি", subtitle: "আপনার সংরক্ষিত বই ও পড়ার অগ্রগতি এক জায়গায়।",
     back: "বিবলোরায় ফিরুন", saved: "সংরক্ষিত বই", continue: "আবার পড়ুন",
     search: "আপনার বই খুঁজুন…", read: "বই পড়ুন", resume: "পড়া চালিয়ে যান",
-    remove: "বুকমার্ক সরান", removing: "সরানো হচ্ছে…", noSaved: "এখনো কোনো বই সংরক্ষণ করেননি।",
+    remove: "বুকমার্ক সরান", details: "বিস্তারিত", removing: "সরানো হচ্ছে…", noSaved: "এখনো কোনো বই সংরক্ষণ করেননি।",
     noProgress: "কোনো বই পড়া শুরু করলে এখানে অগ্রগতি দেখা যাবে।",
     emptySearch: "এই অনুসন্ধানে কোনো বই পাওয়া যায়নি।", signOut: "সাইন আউট", signingOut: "সাইন আউট হচ্ছে…",
     loading: "আপনার লাইব্রেরি লোড হচ্ছে…", loginRequired: "ব্যক্তিগত লাইব্রেরি দেখতে সাইন ইন করুন।",
@@ -208,7 +208,7 @@ export default function PersonalLibraryPage() {
           <h3>{row.books.title}</h3>
           <p className="muted">{row.books.author_name || "Unknown author"}</p>
           <div className="book-action-row">
-            <Link className="btn book-details" href={"/books/" + row.books.id}>Details</Link>
+            <Link className="btn book-details" href={"/books/" + row.books.id}>{t.details}</Link>
             <Link className="btn primary book-read" href={"/read/" + row.books.id}>{t.read}</Link>
           </div>
           <button className="btn library-remove-bookmark" type="button" disabled={removingId === row.books.id} onClick={() => removeBookmark(row.books!.id)}>
