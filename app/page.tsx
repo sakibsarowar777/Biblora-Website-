@@ -67,7 +67,7 @@ export default function Home() {
   return <main><div className="shell">
     <header className="top">
       <Link href="/" className="brand">biblora<span>.</span></Link>
-      <nav className="nav"><a href="#discover">{t.discover}</a><a href="#categories">{t.categories}</a><a href="#about">{t.about}</a></nav>
+      <nav className="nav"><a href="#discover">{t.discover}</a><a href="#categories">{t.categories}</a><a href="#about">{t.about}</a><Link href="/offline">Offline Vault</Link></nav>
       <div className="actions">
         <label className="sr-only" htmlFor="language-select">{t.chooseLanguage}</label>
         <select id="language-select" className="language-select" value={language} onChange={(event) => setLanguage(event.target.value as LanguageCode)}>
