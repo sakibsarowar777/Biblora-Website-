@@ -1,57 +1,58 @@
-# Biblora Android On-device AI — proof of concept
+# Biblora Android On-device AI — gated proof of concept
 
-This folder is the first native Android inference integration, separate from the Next.js PWA. It is **not yet a complete installable Android app** and is not wired into the website.
+This folder contains a native inference integration, not a complete installable Android app. It is separate from the Next.js PWA and is not yet wired into a production Android application.
 
-## What this POC does
+## 1.31 GB model delivery
 
-- Downloads the official Index-Translate-2B Q4_K_M text GGUF into the app-private documents directory.
-- Uses `llama.rn` / llama.cpp to attempt local CPU inference.
-- Translates short text chunks without sending the text to Biblora's server.
-- Uses conservative 2K context, 128 batch, CPU-only settings as a starting point for older phones.
+The official Index-Translate-2B Q4_K_M GGUF text model is downloaded from a pinned Hugging Face revision. It is not committed to GitHub or bundled into the APK. The Android app downloads it into private app storage only after the user explicitly chooses on-device AI. The download is approximately 1.31 GB. The separate vision projector is not included.
 
-## Important device warning
+## Device policy
 
-The text GGUF is approximately 1.31 GB. The separate vision projector is approximately 0.36 GB, making the pair about 1.67 GB on disk. Runtime memory is additional. A 6 GB Galaxy Note 9 may download and store the text model, but successful loading or useful speed is **not guaranteed**. Android, Samsung One UI, other apps, and the model runtime all share memory. The first POC deliberately does not load the vision projector or scanned-PDF image pipeline.
+- **4 GB RAM:** the 2B model is blocked. PDF reading and local PDF tools should remain available without downloading or loading this model. Translation needs a separately validated compact engine or an explicitly consented online service.
+- **6 GB RAM and above:** the model may be offered as experimental only when at least 2.5 GB free storage and 2.5 GB currently available RAM are reported. These are conservative launch gates, not a promise that inference will succeed.
+- **All devices:** check memory immediately before loading, use short text chunks, unload after the task, handle Android low-memory callbacks, and preserve the original PDF.
+
+The code requires the caller to supply DeviceRuntimeBudget values from native Android diagnostics. Do not hardcode or guess these values. Android may still terminate inference due to runtime overhead, manufacturer differences, background apps, or thermal limits.
 
 ## Native app requirements
 
-Use a React Native app with the New Architecture enabled (llama.rn v0.10+ requires it), Android arm64-v8a, and a custom native build. Expo Go is not supported for this native module.
-
-Install in the Android app project:
+Use a React Native app with the New Architecture enabled (llama.rn v0.10+), Android arm64-v8a, and a custom native build. Expo Go is not supported for this native module.
 
 ```sh
 npm install llama.rn react-native-blob-util
 ```
 
-For Android release builds, add this to `android/app/proguard-rules.pro` if ProGuard is enabled:
+The app also needs a maintained native device-info/memory integration to provide total physical RAM, currently available RAM, and free device storage in MB.
+
+For Android release builds, add this to android/app/proguard-rules.pro if ProGuard is enabled:
 
 ```pro
 -keep class com.rnllama.** { *; }
 ```
 
-The integration source is `OnDeviceTranslator.ts`. Copy it into the native app source tree and call:
+## Integration flow
 
-1. `getModelStatus()` to check private local storage.
-2. `downloadTextModel(progress => ...)` after explicit user consent and preferably on Wi-Fi.
-3. `loadOnDeviceModel()` when the user chooses On-device AI.
-4. `translateTextOnDevice(text, "Bengali")` for a short test.
-5. `unloadOnDeviceModel()` when leaving the feature or under memory pressure.
+1. Read actual device memory and free storage from Android native APIs.
+2. Show the model as unavailable on devices below the 6 GB total-RAM gate. Do not auto-download.
+3. Explain the ~1.31 GB download and ask for explicit user consent; Wi-Fi is recommended.
+4. Call downloadTextModel(budget, progress => ...) only after consent.
+5. Before translation, refresh device diagnostics and call loadOnDeviceModel(budget).
+6. Call translateTextOnDevice(text, "Bengali", budget) for a short experimental test.
+7. Call unloadOnDeviceModel() after the task and whenever Android reports memory pressure.
+8. Provide a delete-model action that removes the private model file.
 
-## Safety and privacy behavior still required before release
+## Production requirements not yet implemented
 
-- Add a user-visible storage estimate and require at least 2.5 GB free before download.
-- Add resumable downloads and SHA-256 verification before production; the POC only checks HTTP status and a minimum file size.
-- Keep model files in app-private storage; provide a delete-model action.
-- Add cancellation, retry, low-memory handling, and Android lifecycle handling.
-- Do not run inference in the background or claim offline PDF translation until tested.
-- Keep the source PDF unchanged and create a separate translated output.
-- Add the vision projector only after text inference passes device tests; scanned PDFs need image rendering, multimodal initialization, and a separate memory test.
-- Never bypass PDF DRM or owner restrictions.
+- Resumable downloads and SHA-256 verification against a verified upstream checksum.
+- Download cancellation, pause/resume, retry, and a user-visible progress screen.
+- A real native Android application, signed APK/AAB, app lifecycle integration, low-memory callbacks, and device diagnostics.
+- A verified compact translation model or consent-based cloud fallback for 4 GB devices.
+- PDF extraction/rendering/OCR and translated-PDF reconstruction.
+- Device-matrix testing for Bengali ↔ English, other language pairs, memory, speed, heat, and repeated runs.
+
+Do not label any on-device translation tier as supported until those tests pass on real devices. The current implementation is an engineering proof of concept, not a verified app release.
 
 ## Model source
 
-The model file is from the official IndexTeam GGUF repository, pinned to the same revision used by the server prototype. See the [model card](https://huggingface.co/IndexTeam/Index-Translate-2B-GGUF) and [llama.rn documentation](https://github.com/mybigday/llama.rn).
-
-## Release gate
-
-Do not label the feature “supported” until the Android app builds and is tested on the target Galaxy Note 9 with the exact model revision, Bengali ↔ English test cases, repeated runs, thermal checks, and memory-pressure recovery. The current code is an engineering POC, not a verified phone build.
+Official model card: https://huggingface.co/IndexTeam/Index-Translate-2B-GGUF
+Runtime: https://github.com/mybigday/llama.rn
