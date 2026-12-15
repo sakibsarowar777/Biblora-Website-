@@ -424,3 +424,108 @@ export async function cropPages(
   document.setCreator("Biblora PDF Studio");
   return saveDocument(document);
 }
+
+
+export async function reversePages(file: File): Promise<PdfResult> {
+  const source = await loadPdf(file);
+  const indices = source.getPageIndices().reverse();
+  const output = await PDFDocument.create();
+  const pages = await output.copyPages(source, indices);
+  pages.forEach((page) => output.addPage(page));
+  output.setTitle(safeName(file.name) + " - reversed");
+  output.setCreator("Biblora PDF Studio");
+  return saveDocument(output);
+}
+
+export async function inspectPdfFormFields(file: File): Promise<Array<{ name: string; type: string }>> {
+  const document = await loadPdf(file);
+  const fields = document.getForm().getFields();
+  return fields.map((field) => ({ name: field.getName(), type: field.constructor.name }));
+}
+
+export async function fillPdfFormFields(file: File, valuesJson: string): Promise<PdfResult> {
+  const values: unknown = JSON.parse(valuesJson);
+  if (!values || typeof values !== "object" || Array.isArray(values)) {
+    throw new Error("Form values must be a JSON object with field names and values.");
+  }
+  const document = await loadPdf(file);
+  const form = document.getForm();
+  const entries = Object.entries(values as Record<string, unknown>);
+  if (!entries.length) throw new Error("Enter at least one form field value.");
+  const fields = new Map(form.getFields().map((field) => [field.getName(), field]));
+  let updated = 0;
+  const missing: string[] = [];
+  for (const [name, value] of entries) {
+    const field = fields.get(name);
+    if (!field) { missing.push(name); continue; }
+    const target = field as unknown as {
+      setText?: (value: string) => void;
+      check?: () => void;
+      uncheck?: () => void;
+      select?: (value: string) => void;
+    };
+    if (typeof target.setText === "function" && typeof value === "string") {
+      target.setText(value); updated += 1;
+    } else if (typeof target.check === "function" && typeof target.uncheck === "function" && typeof value === "boolean") {
+      if (value) target.check(); else target.uncheck();
+      updated += 1;
+    } else if (typeof target.select === "function" && typeof value === "string") {
+      target.select(value); updated += 1;
+    } else {
+      missing.push(name + " (unsupported value type)");
+    }
+  }
+  if (!updated) throw new Error("No fields were updated. Check field names and value types.");
+  form.updateFieldAppearances();
+  document.setCreator("Biblora PDF Studio");
+  return saveDocument(document);
+}
+
+export async function flattenPdfForm(file: File): Promise<PdfResult> {
+  const document = await loadPdf(file);
+  const form = document.getForm();
+  if (!form.getFields().length) throw new Error("This PDF contains no interactive form fields to flatten.");
+  form.flatten();
+  document.setCreator("Biblora PDF Studio");
+  return saveDocument(document);
+}
+
+export async function addImageStamp(
+  file: File,
+  imageFile: File,
+  selection: string,
+  placement: { x: number; y: number; width: number; height: number },
+): Promise<PdfResult> {
+  if (imageFile.size <= 0 || imageFile.size > 15 * 1024 * 1024) {
+    throw new Error("The stamp image must be between 1 byte and 15 MB.");
+  }
+  const values = Object.values(placement);
+  if (values.some((value) => !Number.isFinite(value) || value < 0 || value > 100) || placement.width === 0 || placement.height === 0 ||
+      placement.x + placement.width > 100 || placement.y + placement.height > 100) {
+    throw new Error("Stamp position and size must fit inside the page (0–100%).");
+  }
+  const document = await loadPdf(file);
+  let image;
+  try {
+    const bytes = await imageFile.arrayBuffer();
+    if (imageFile.type === "image/png" || /\\.png$/i.test(imageFile.name)) image = await document.embedPng(bytes);
+    else if (imageFile.type === "image/jpeg" || /\\.jpe?g$/i.test(imageFile.name)) image = await document.embedJpg(bytes);
+    else throw new Error("Use a PNG or JPG stamp image.");
+  } catch (error) {
+    if (error instanceof Error && error.message === "Use a PNG or JPG stamp image.") throw error;
+    throw new Error("The stamp image could not be decoded. Please use a valid PNG or JPG.");
+  }
+  const selected = new Set(parsePageSelection(selection, document.getPageCount()));
+  document.getPages().forEach((page, index) => {
+    if (!selected.has(index)) return;
+    const { width, height } = page.getSize();
+    const boxWidth = width * placement.width / 100;
+    const boxHeight = height * placement.height / 100;
+    const fit = image.scaleToFit(boxWidth, boxHeight);
+    const x = width * placement.x / 100 + (boxWidth - fit.width) / 2;
+    const y = height - height * placement.y / 100 - boxHeight + (boxHeight - fit.height) / 2;
+    page.drawImage(image, { x, y, width: fit.width, height: fit.height });
+  });
+  document.setCreator("Biblora PDF Studio");
+  return saveDocument(document);
+}
