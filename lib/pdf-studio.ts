@@ -1,0 +1,314 @@
+import { degrees, PDFDocument, rgb, StandardFonts } from "pdf-lib";
+
+export const PDF_STUDIO_LIMITS = {
+  maxFileBytes: 50 * 1024 * 1024,
+  maxCombinedBytes: 100 * 1024 * 1024,
+  maxPages: 500,
+} as const;
+
+export type PdfResult = {
+  bytes: Uint8Array;
+  pageCount: number;
+};
+
+function assertPdfFile(file: File) {
+  const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+  if (!isPdf) throw new Error(file.name + " is not a PDF file.");
+  if (file.size <= 0) throw new Error(file.name + " is empty.");
+  if (file.size > PDF_STUDIO_LIMITS.maxFileBytes) {
+    throw new Error(file.name + " is larger than the 50 MB local-processing limit.");
+  }
+}
+
+function assertTotalBytes(files: File[]) {
+  const total = files.reduce((sum, file) => sum + file.size, 0);
+  if (total > PDF_STUDIO_LIMITS.maxCombinedBytes) {
+    throw new Error("The selected files exceed the 100 MB combined local-processing limit.");
+  }
+}
+
+async function loadPdf(file: File) {
+  assertPdfFile(file);
+  let document: PDFDocument;
+  try {
+    document = await PDFDocument.load(await file.arrayBuffer(), {
+      updateMetadata: false,
+      ignoreEncryption: false,
+    });
+  } catch {
+    throw new Error(
+      file.name + " could not be opened. It may be damaged, unsupported, or password-protected. Password-protected PDFs are not processed by this Studio build.",
+    );
+  }
+  const pageCount = document.getPageCount();
+  if (pageCount < 1) throw new Error(file.name + " contains no pages.");
+  if (pageCount > PDF_STUDIO_LIMITS.maxPages) {
+    throw new Error(file.name + " exceeds the 500-page local-processing limit.");
+  }
+  return document;
+}
+
+/** Parse one-based page numbers and ranges, e.g. "1-3, 5, 8-9". */
+export function parsePageSelection(expression: string, totalPages: number): number[] {
+  const value = expression.trim().toLowerCase();
+  if (!Number.isInteger(totalPages) || totalPages < 1) throw new Error("This PDF has no pages.");
+  if (!value || value === "all") return Array.from({ length: totalPages }, (_, index) => index);
+  if (!/^[0-9]+(?:\\s*-\\s*[0-9]+)?(?:\\s*,\\s*[0-9]+(?:\\s*-\\s*[0-9]+)?)*$/.test(value)) {
+    throw new Error("Use page numbers such as 1, 3-5, 8.");
+  }
+
+  const selected: number[] = [];
+  const seen = new Set<number>();
+  for (const part of value.split(",")) {
+    const [startText, endText] = part.split("-").map((item) => item.trim());
+    const start = Number(startText);
+    const end = endText === undefined ? start : Number(endText);
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < start || end > totalPages) {
+      throw new Error("Page ranges must be between 1 and " + totalPages + ".");
+    }
+    for (let page = start; page <= end; page += 1) {
+      if (seen.has(page)) throw new Error("Do not repeat a page number in the selection.");
+      seen.add(page);
+      selected.push(page - 1);
+    }
+  }
+  return selected;
+}
+
+function safeName(value: string) {
+  return value.replace(/\\.pdf$/i, "").replace(/[^a-z0-9-_]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 70) || "biblora-document";
+}
+
+async function saveDocument(document: PDFDocument): Promise<PdfResult> {
+  if (document.getPageCount() < 1) throw new Error("A PDF must contain at least one page.");
+  if (document.getPageCount() > PDF_STUDIO_LIMITS.maxPages) {
+    throw new Error("The result exceeds the 500-page local-processing limit.");
+  }
+  const bytes = await document.save({ useObjectStreams: true, objectsPerTick: 50 });
+  return { bytes, pageCount: document.getPageCount() };
+}
+
+export async function mergePdfs(files: File[]): Promise<PdfResult> {
+  if (files.length < 2) throw new Error("Choose at least two PDF files to merge.");
+  if (files.length > 20) throw new Error("Merge up to 20 PDFs at a time.");
+  assertTotalBytes(files);
+  const output = await PDFDocument.create();
+  for (const file of files) {
+    const source = await loadPdf(file);
+    const count = output.getPageCount() + source.getPageCount();
+    if (count > PDF_STUDIO_LIMITS.maxPages) throw new Error("The merged PDF would exceed 500 pages.");
+    const pages = await output.copyPages(source, source.getPageIndices());
+    pages.forEach((page) => output.addPage(page));
+  }
+  output.setCreator("Biblora PDF Studio");
+  return saveDocument(output);
+}
+
+export async function extractPages(file: File, selection: string): Promise<PdfResult> {
+  const source = await loadPdf(file);
+  const indices = parsePageSelection(selection, source.getPageCount());
+  if (indices.length === 0) throw new Error("Select at least one page.");
+  const output = await PDFDocument.create();
+  const pages = await output.copyPages(source, indices);
+  pages.forEach((page) => output.addPage(page));
+  output.setTitle(safeName(file.name) + " - extracted pages");
+  output.setCreator("Biblora PDF Studio");
+  return saveDocument(output);
+}
+
+export async function deletePages(file: File, selection: string): Promise<PdfResult> {
+  const source = await loadPdf(file);
+  const removed = new Set(parsePageSelection(selection, source.getPageCount()));
+  if (removed.size >= source.getPageCount()) throw new Error("A PDF cannot be empty. Keep at least one page.");
+  const keep = source.getPageIndices().filter((index) => !removed.has(index));
+  const output = await PDFDocument.create();
+  const pages = await output.copyPages(source, keep);
+  pages.forEach((page) => output.addPage(page));
+  output.setTitle(safeName(file.name) + " - pages organized");
+  output.setCreator("Biblora PDF Studio");
+  return saveDocument(output);
+}
+
+/** The order must include every page exactly once, using one-based numbers. */
+export async function reorderPages(file: File, orderExpression: string): Promise<PdfResult> {
+  const source = await loadPdf(file);
+  const indices = parsePageSelection(orderExpression, source.getPageCount());
+  const expected = source.getPageCount();
+  if (indices.length !== expected || new Set(indices).size !== expected) {
+    throw new Error("To reorder pages, list every page exactly once. Example: 2, 1, 3.");
+  }
+  const output = await PDFDocument.create();
+  const pages = await output.copyPages(source, indices);
+  pages.forEach((page) => output.addPage(page));
+  output.setTitle(safeName(file.name) + " - reordered pages");
+  output.setCreator("Biblora PDF Studio");
+  return saveDocument(output);
+}
+
+export async function rotatePages(file: File, selection: string, amount: 90 | 180 | 270): Promise<PdfResult> {
+  const document = await loadPdf(file);
+  const indices = parsePageSelection(selection, document.getPageCount());
+  const selected = new Set(indices);
+  document.getPages().forEach((page, index) => {
+    if (!selected.has(index)) return;
+    const current = page.getRotation().angle;
+    page.setRotation(degrees(((current + amount) % 360 + 360) % 360));
+  });
+  document.setCreator("Biblora PDF Studio");
+  return saveDocument(document);
+}
+
+export async function addWatermark(file: File, text: string, selection: string): Promise<PdfResult> {
+  const document = await loadPdf(file);
+  const value = text.trim();
+  if (!value || value.length > 80) throw new Error("Enter a watermark between 1 and 80 characters.");
+  const indices = parsePageSelection(selection, document.getPageCount());
+  const selected = new Set(indices);
+  const font = await document.embedFont(StandardFonts.HelveticaBold);
+  document.getPages().forEach((page, index) => {
+    if (!selected.has(index)) return;
+    const { width, height } = page.getSize();
+    const size = Math.min(44, Math.max(20, Math.round(width / 14)));
+    const textWidth = font.widthOfTextAtSize(value, size);
+    page.drawText(value, {
+      x: Math.max(20, (width - textWidth) / 2),
+      y: height / 2,
+      size,
+      font,
+      color: rgb(0.45, 0.48, 0.54),
+      opacity: 0.22,
+      rotate: degrees(35),
+    });
+  });
+  document.setCreator("Biblora PDF Studio");
+  return saveDocument(document);
+}
+
+export async function addTextNote(file: File, text: string, selection: string): Promise<PdfResult> {
+  const document = await loadPdf(file);
+  const value = text.trim();
+  if (!value || value.length > 300) throw new Error("Enter a note between 1 and 300 characters.");
+  const indices = parsePageSelection(selection, document.getPageCount());
+  const selected = new Set(indices);
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  const fontSize = 12;
+  const lines = value.split(/\\r?\\n/).slice(0, 8);
+  document.getPages().forEach((page, index) => {
+    if (!selected.has(index)) return;
+    const { height } = page.getSize();
+    lines.forEach((line, lineIndex) => {
+      page.drawText(line.slice(0, 140), {
+        x: 36,
+        y: height - 44 - lineIndex * 16,
+        size: fontSize,
+        font,
+        color: rgb(0.1, 0.25, 0.45),
+      });
+    });
+  });
+  document.setCreator("Biblora PDF Studio");
+  return saveDocument(document);
+}
+
+/**
+ * Structure optimization uses PDF object streams. It does not recompress embedded
+ * scans or photographs, so the output may be similar in size or occasionally larger.
+ */
+export async function optimizePdf(file: File): Promise<PdfResult> {
+  const document = await loadPdf(file);
+  document.setCreator("Biblora PDF Studio");
+  return saveDocument(document);
+}
+
+export async function imagesToPdf(files: File[]): Promise<PdfResult> {
+  if (files.length < 1) throw new Error("Choose at least one JPG or PNG image.");
+  if (files.length > 100) throw new Error("Add up to 100 images at a time.");
+  const total = files.reduce((sum, file) => sum + file.size, 0);
+  if (total > PDF_STUDIO_LIMITS.maxCombinedBytes) throw new Error("The selected images exceed the 100 MB combined limit.");
+  const document = await PDFDocument.create();
+  for (const file of files) {
+    if (file.size <= 0) throw new Error(file.name + " is empty.");
+    const type = file.type.toLowerCase();
+    let image;
+    try {
+      const bytes = await file.arrayBuffer();
+      if (type === "image/jpeg" || /\\.jpe?g$/i.test(file.name)) {
+        image = await document.embedJpg(bytes);
+      } else if (type === "image/png" || /\\.png$/i.test(file.name)) {
+        image = await document.embedPng(bytes);
+      } else {
+        throw new Error(file.name + " is not a JPG or PNG image.");
+      }
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("not a JPG or PNG")) throw error;
+      throw new Error("Could not add " + file.name + ". Use a valid JPG or PNG image.");
+    }
+    const pageSize: [number, number] = [595.28, 841.89];
+    const page = document.addPage(pageSize);
+    const maxWidth = pageSize[0] - 72;
+    const maxHeight = pageSize[1] - 72;
+    const dimensions = image.scaleToFit(maxWidth, maxHeight);
+    page.drawImage(image, {
+      x: (pageSize[0] - dimensions.width) / 2,
+      y: (pageSize[1] - dimensions.height) / 2,
+      width: dimensions.width,
+      height: dimensions.height,
+    });
+  }
+  document.setTitle("Created with Biblora PDF Studio");
+  document.setCreator("Biblora PDF Studio");
+  return saveDocument(document);
+}
+
+export async function textToPdf(text: string, title: string): Promise<PdfResult> {
+  const value = text.replace(/\\r/g, "").trim();
+  if (!value) throw new Error("Enter some text to create a PDF.");
+  if (value.length > 100_000) throw new Error("Text documents are limited to 100,000 characters in this workspace.");
+  const document = await PDFDocument.create();
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  const pageWidth = 595.28;
+  const pageHeight = 841.89;
+  const margin = 48;
+  const fontSize = 11;
+  const lineHeight = 16;
+  const maxWidth = pageWidth - margin * 2;
+  let page = document.addPage([pageWidth, pageHeight]);
+  let y = pageHeight - margin;
+  const paragraphs = value.split("\\n");
+  for (const paragraph of paragraphs) {
+    const words = paragraph.split(/\\s+/).filter(Boolean);
+    let line = "";
+    const lines: string[] = [];
+    for (const word of words) {
+      const candidate = line ? line + " " + word : word;
+      if (font.widthOfTextAtSize(candidate, fontSize) > maxWidth && line) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = candidate;
+      }
+    }
+    if (line) lines.push(line);
+    if (lines.length === 0) lines.push("");
+    for (const item of lines) {
+      if (y < margin) {
+        if (document.getPageCount() >= PDF_STUDIO_LIMITS.maxPages) {
+          throw new Error("The text is too long for the 500-page limit.");
+        }
+        page = document.addPage([pageWidth, pageHeight]);
+        y = pageHeight - margin;
+      }
+      page.drawText(item.slice(0, 500), { x: margin, y, size: fontSize, font, color: rgb(0.12, 0.14, 0.18) });
+      y -= lineHeight;
+    }
+    y -= lineHeight / 2;
+  }
+  const safeTitle = title.trim().slice(0, 120) || "Biblora document";
+  document.setTitle(safeTitle);
+  document.setCreator("Biblora PDF Studio");
+  return saveDocument(document);
+}
+
+export function suggestedOutputName(inputName: string, suffix: string) {
+  return safeName(inputName) + "-" + suffix + ".pdf";
+}
