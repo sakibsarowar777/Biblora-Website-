@@ -317,3 +317,65 @@ export async function textToPdf(text: string, title: string): Promise<PdfResult>
 export function suggestedOutputName(inputName: string, suffix: string) {
   return safeName(inputName) + "-" + suffix + ".pdf";
 }
+
+
+export async function addPageNumbers(
+  file: File,
+  position: "bottom-center" | "bottom-right" | "top-right",
+  startAt: number,
+): Promise<PdfResult> {
+  if (!Number.isInteger(startAt) || startAt < 1 || startAt > 999999) {
+    throw new Error("Starting page number must be between 1 and 999999.");
+  }
+  const document = await loadPdf(file);
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  document.getPages().forEach((page, index) => {
+    const { width, height } = page.getSize();
+    const label = String(startAt + index);
+    const size = 10;
+    const textWidth = font.widthOfTextAtSize(label, size);
+    const x = position === "bottom-center" ? (width - textWidth) / 2
+      : position === "bottom-right" ? width - textWidth - 32 : width - textWidth - 32;
+    const y = position === "top-right" ? height - 28 : 24;
+    page.drawText(label, { x, y, size, font, color: rgb(0.22, 0.25, 0.32) });
+  });
+  document.setCreator("Biblora PDF Studio");
+  return saveDocument(document);
+}
+
+export async function highlightPages(
+  file: File,
+  selection: string,
+  color: "yellow" | "blue" | "green",
+): Promise<PdfResult> {
+  const document = await loadPdf(file);
+  const selected = new Set(parsePageSelection(selection, document.getPageCount()));
+  const shades = {
+    yellow: rgb(1, 0.88, 0.12),
+    blue: rgb(0.25, 0.65, 1),
+    green: rgb(0.25, 0.85, 0.5),
+  };
+  document.getPages().forEach((page, index) => {
+    if (!selected.has(index)) return;
+    const { width, height } = page.getSize();
+    page.drawRectangle({
+      x: 34, y: height * 0.48, width: Math.max(40, width - 68), height: 18,
+      color: shades[color], opacity: 0.22, borderWidth: 0,
+    });
+  });
+  document.setCreator("Biblora PDF Studio");
+  return saveDocument(document);
+}
+
+export async function updatePdfMetadata(
+  file: File,
+  metadata: { title: string; author: string; subject: string; keywords: string },
+): Promise<PdfResult> {
+  const document = await loadPdf(file);
+  document.setTitle(metadata.title.trim().slice(0, 200) || "");
+  document.setAuthor(metadata.author.trim().slice(0, 120) || "");
+  document.setSubject(metadata.subject.trim().slice(0, 300) || "");
+  document.setKeywords(metadata.keywords.split(",").map((item) => item.trim()).filter(Boolean).slice(0, 30));
+  document.setCreator("Biblora PDF Studio");
+  return saveDocument(document);
+}
