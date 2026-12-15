@@ -30,7 +30,7 @@ import {
   type PdfResult,
 } from "@/lib/pdf-studio";
 
-type ToolTab = "pages" | "duplicate" | "crop" | "reverse" | "forms" | "stamp" | "rotate" | "merge" | "edit" | "number" | "highlight" | "metadata" | "create" | "optimize";
+type ToolTab = "pages" | "duplicate" | "crop" | "reverse" | "forms" | "stamp" | "annotation" | "rotate" | "merge" | "edit" | "number" | "highlight" | "metadata" | "create" | "optimize";
 
 const tabs: { id: ToolTab; label: string }[] = [
   { id: "pages", label: "Split & organize" },
