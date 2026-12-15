@@ -4,6 +4,13 @@ import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import {
   addTextNote,
+  duplicatePages,
+  cropPages,
+  reversePages,
+  inspectPdfFormFields,
+  fillPdfFormFields,
+  flattenPdfForm,
+  addImageStamp,
   addPageNumbers,
   highlightPages,
   updatePdfMetadata,
@@ -25,6 +32,11 @@ type ToolTab = "pages" | "duplicate" | "crop" | "rotate" | "merge" | "edit" | "n
 
 const tabs: { id: ToolTab; label: string }[] = [
   { id: "pages", label: "Split & organize" },
+  { id: "duplicate", label: "Duplicate pages" },
+  { id: "crop", label: "Crop pages" },
+  { id: "reverse", label: "Reverse pages" },
+  { id: "forms", label: "PDF forms" },
+  { id: "stamp", label: "Image / signature stamp" },
   { id: "rotate", label: "Rotate" },
   { id: "merge", label: "Merge" },
   { id: "edit", label: "Text & watermark" },
@@ -54,6 +66,17 @@ export default function PdfStudioPage() {
   const [pageRange, setPageRange] = useState("all");
   const [pageOrder, setPageOrder] = useState("");
   const [rotation, setRotation] = useState<90 | 180 | 270>(90);
+  const [cropTop, setCropTop] = useState("0");
+  const [cropRight, setCropRight] = useState("0");
+  const [cropBottom, setCropBottom] = useState("0");
+  const [cropLeft, setCropLeft] = useState("0");
+  const [formJson, setFormJson] = useState("{}");
+  const [formFields, setFormFields] = useState<Array<{name:string; type:string}>>([]);
+  const [stampFile, setStampFile] = useState<File | null>(null);
+  const [stampX, setStampX] = useState("65");
+  const [stampY, setStampY] = useState("10");
+  const [stampWidth, setStampWidth] = useState("25");
+  const [stampHeight, setStampHeight] = useState("15");
   const [watermark, setWatermark] = useState("BIBLORA");
   const [note, setNote] = useState("");
   const [documentText, setDocumentText] = useState("");
@@ -175,6 +198,18 @@ export default function PdfStudioPage() {
     }
   }
 
+  async function runFormInspection() {
+    if (!activeFile || busy) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const fields = await inspectPdfFormFields(activeFile);
+      setFormFields(fields);
+      setMessage(fields.length ? fields.length + " form field(s) found." : "No interactive form fields were found.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not inspect PDF form fields.");
+    } finally { setBusy(false); }
+  }
+
   async function runImageCreate() {
     if (!imageFiles.length || busy) return;
     setBusy(true);
@@ -290,6 +325,54 @@ export default function PdfStudioPage() {
           <label className="studio-field">Left (pt)<input type="number" min="0" max="2000" value={cropLeft} onChange={(event) => setCropLeft(event.target.value)} disabled={!activeFile || busy} /></label>
         </div>
         <button className="studio-button" type="button" disabled={!activeFile || busy || [cropTop,cropRight,cropBottom,cropLeft].some((value) => !/^\\d+(\\.\\d+)?$/.test(value))} onClick={() => runPdfOperation("Page crop", "cropped", () => cropPages(activeFile!, pageRange, {top:Number(cropTop),right:Number(cropRight),bottom:Number(cropBottom),left:Number(cropLeft)}))}>Apply crop box</button>
+      </div>}
+
+      {tab === "duplicate" && <div className="studio-tool-panel">
+        <h3>Duplicate selected pages</h3><p>Keep the original pages and append copies of the selected pages in the same order.</p>
+        <label className="studio-field">Pages to duplicate<input value={pageRange} onChange={(event) => setPageRange(event.target.value)} placeholder="1, 3-5" disabled={!activeFile || busy} /></label>
+        <button className="studio-button" type="button" disabled={!activeFile || busy} onClick={() => runPdfOperation("Page duplication", "duplicated", () => duplicatePages(activeFile!, pageRange))}>Duplicate selected pages</button>
+      </div>}
+
+      {tab === "crop" && <div className="studio-tool-panel">
+        <h3>Crop page margins</h3><p>Changes the visible crop box only; it does not erase hidden page content. Measurements use PDF points (72 pt = 1 inch).</p>
+        <label className="studio-field">Pages<input value={pageRange} onChange={(event) => setPageRange(event.target.value)} placeholder="all or 1, 3-5" disabled={!activeFile || busy} /></label>
+        <div className="studio-action-row">
+          <label className="studio-field">Top (pt)<input type="number" min="0" max="2000" value={cropTop} onChange={(event) => setCropTop(event.target.value)} disabled={!activeFile || busy} /></label>
+          <label className="studio-field">Right (pt)<input type="number" min="0" max="2000" value={cropRight} onChange={(event) => setCropRight(event.target.value)} disabled={!activeFile || busy} /></label>
+          <label className="studio-field">Bottom (pt)<input type="number" min="0" max="2000" value={cropBottom} onChange={(event) => setCropBottom(event.target.value)} disabled={!activeFile || busy} /></label>
+          <label className="studio-field">Left (pt)<input type="number" min="0" max="2000" value={cropLeft} onChange={(event) => setCropLeft(event.target.value)} disabled={!activeFile || busy} /></label>
+        </div>
+        <button className="studio-button" type="button" disabled={!activeFile || busy || [cropTop,cropRight,cropBottom,cropLeft].some((value) => !/^\\d+(\\.\\d+)?$/.test(value))} onClick={() => runPdfOperation("Page crop", "cropped", () => cropPages(activeFile!, pageRange, {top:Number(cropTop),right:Number(cropRight),bottom:Number(cropBottom),left:Number(cropLeft)}))}>Apply crop box</button>
+      </div>}
+
+      {tab === "reverse" && <div className="studio-tool-panel">
+        <h3>Reverse page order</h3><p>Create a new PDF with every page in reverse order.</p>
+        <button className="studio-button" type="button" disabled={!activeFile || busy} onClick={() => runPdfOperation("Reverse page order", "reversed", () => reversePages(activeFile!))}>Reverse all pages</button>
+      </div>}
+
+      {tab === "forms" && <div className="studio-tool-panel">
+        <h3>Inspect and fill interactive PDF forms</h3><p>Inspect field names first. Then enter a JSON object using those exact names. Text, checkbox, dropdown and radio fields are supported where the source PDF exposes them.</p>
+        <button className="studio-button secondary" type="button" disabled={!activeFile || busy} onClick={runFormInspection}>Inspect form fields</button>
+        {formFields.length > 0 && <div className="studio-merge-list">{formFields.map((field) => <div key={field.name}><span>{field.name}</span><small>{field.type}</small></div>)}</div>}
+        <label className="studio-field">Field values (JSON)<textarea rows={6} value={formJson} onChange={(event) => setFormJson(event.target.value)} disabled={!activeFile || busy} placeholder={'{"Full name":"Your name","Accept terms":true}'} /></label>
+        <button className="studio-button" type="button" disabled={!activeFile || busy} onClick={() => runPdfOperation("PDF form fill", "form-filled", () => fillPdfFormFields(activeFile!, formJson))}>Fill form fields</button>
+        <div className="studio-separator" />
+        <p>Flattening converts interactive fields into page appearance; afterward those fields are no longer editable as form controls.</p>
+        <button className="studio-button secondary" type="button" disabled={!activeFile || busy} onClick={() => runPdfOperation("Form flattening", "flattened", () => flattenPdfForm(activeFile!))}>Flatten form</button>
+      </div>}
+
+      {tab === "stamp" && <div className="studio-tool-panel">
+        <h3>Add an image stamp or signature image</h3><p>Places a JPG or PNG image on chosen pages. This is a visual stamp, not a certificate-backed digital signature.</p>
+        <label className="studio-field">Stamp image (JPG / PNG)<input type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" disabled={busy} onChange={(event) => setStampFile(event.target.files?.[0] ?? null)} /></label>
+        {stampFile && <div className="file-meta">{stampFile.name} · {formatBytes(stampFile.size)}</div>}
+        <label className="studio-field">Pages<input value={pageRange} onChange={(event) => setPageRange(event.target.value)} placeholder="all or 1, 3-5" disabled={!activeFile || busy} /></label>
+        <div className="studio-action-row">
+          <label className="studio-field">X from left (%)<input type="number" min="0" max="100" value={stampX} onChange={(event) => setStampX(event.target.value)} disabled={busy} /></label>
+          <label className="studio-field">Y from top (%)<input type="number" min="0" max="100" value={stampY} onChange={(event) => setStampY(event.target.value)} disabled={busy} /></label>
+          <label className="studio-field">Width (%)<input type="number" min="1" max="100" value={stampWidth} onChange={(event) => setStampWidth(event.target.value)} disabled={busy} /></label>
+          <label className="studio-field">Height (%)<input type="number" min="1" max="100" value={stampHeight} onChange={(event) => setStampHeight(event.target.value)} disabled={busy} /></label>
+        </div>
+        <button className="studio-button" type="button" disabled={!activeFile || !stampFile || busy || [stampX,stampY,stampWidth,stampHeight].some((v) => !/^\\d+(\\.\\d+)?$/.test(v))} onClick={() => runPdfOperation("Image stamp", "stamped", () => addImageStamp(activeFile!, stampFile!, pageRange, {x:Number(stampX),y:Number(stampY),width:Number(stampWidth),height:Number(stampHeight)}))}>Apply image stamp</button>
       </div>}
 
       {tab === "rotate" && <div className="studio-tool-panel">
