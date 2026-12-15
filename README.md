@@ -17,6 +17,21 @@ Biblora is a free multilingual book library. This repository contains the Next.j
 - Private per-user translation cache keyed by book checksum and target language.
 - Daily limit of 10 newly translated pages per authenticated account to protect the self-hosted machine from overload.
 
+## Browser-local PDF Studio
+
+The web PDF Studio uses the pinned `pdf-lib` 1.17.1 package to process selected files in the browser. The current local operations are:
+
+- Merge up to 20 PDF files into one document.
+- Extract a selected page range, delete selected pages, or reorder every page.
+- Rotate selected pages by 90°, 180°, or 270°.
+- Add a text note or watermark overlay to selected pages.
+- Create a PDF from JPG/PNG images or from Latin/Western text.
+- Re-save a PDF using object streams for structural optimization.
+
+Current local-processing limits: 50 MB per PDF, 100 MB combined inputs, and 500 pages in the output. Files are not uploaded by these local operations.
+
+**Important limitations:** object-stream optimization does not recompress embedded images or scanned pages, and may not reduce file size. Built-in text fonts are limited to Western/Latin characters. OCR, PDF-to-image/text export, password-protected PDF processing, password protection, true image recompression, precise editing/cropping, signatures, Unicode font embedding, and AI PDF translation are not complete in this release. The translation engine must be separately deployed and connected before translation can be enabled.
+
 ## Self-hosted translation engine
 
 The `translation-engine/` folder contains a separate FastAPI service and Docker Compose deployment.
