@@ -529,3 +529,107 @@ export async function addImageStamp(
   document.setCreator("Biblora PDF Studio");
   return saveDocument(document);
 }
+
+
+function pdfColor(hex: string) {
+  const value = hex.trim().replace(/^#/, "");
+  if (!/^[0-9a-f]{6}$/i.test(value)) throw new Error("Choose a valid six-digit colour.");
+  return rgb(parseInt(value.slice(0, 2), 16) / 255, parseInt(value.slice(2, 4), 16) / 255, parseInt(value.slice(4, 6), 16) / 255);
+}
+
+type PercentageBox = { x: number; y: number; width: number; height: number };
+
+function validateBox(box: PercentageBox) {
+  const values = [box.x, box.y, box.width, box.height];
+  if (values.some((value) => !Number.isFinite(value) || value < 0 || value > 100) ||
+      box.width <= 0 || box.height <= 0 || box.x + box.width > 100 || box.y + box.height > 100) {
+    throw new Error("The annotation box must fit inside the page (0–100%).");
+  }
+}
+
+export async function addShapeOverlay(
+  file: File,
+  selection: string,
+  shape: "rectangle" | "ellipse" | "line" | "underline" | "strike",
+  box: PercentageBox,
+  colorHex: string,
+  strokeWidth: number,
+  fillOpacity: number,
+): Promise<PdfResult> {
+  validateBox(box);
+  if (!Number.isFinite(strokeWidth) || strokeWidth < 0.5 || strokeWidth > 20) throw new Error("Stroke width must be between 0.5 and 20 points.");
+  if (!Number.isFinite(fillOpacity) || fillOpacity < 0 || fillOpacity > 0.8) throw new Error("Fill opacity must be between 0 and 0.8.");
+  const document = await loadPdf(file);
+  const selected = new Set(parsePageSelection(selection, document.getPageCount()));
+  const color = pdfColor(colorHex);
+  document.getPages().forEach((page, index) => {
+    if (!selected.has(index)) return;
+    const { width, height } = page.getSize();
+    const x = width * box.x / 100;
+    const top = height * box.y / 100;
+    const w = width * box.width / 100;
+    const h = height * box.height / 100;
+    const y = height - top - h;
+    if (shape === "rectangle") {
+      page.drawRectangle({ x, y, width: w, height: h, borderColor: color, borderWidth: strokeWidth, color, opacity: fillOpacity, borderOpacity: 1 });
+    } else if (shape === "ellipse") {
+      page.drawEllipse({ x: x + w / 2, y: y + h / 2, xScale: w / 2, yScale: h / 2, borderColor: color, borderWidth: strokeWidth, color, opacity: fillOpacity, borderOpacity: 1 });
+    } else if (shape === "line") {
+      page.drawLine({ start: { x, y }, end: { x: x + w, y: y + h }, thickness: strokeWidth, color });
+    } else {
+      const lineY = shape === "underline" ? y : y + h / 2;
+      page.drawLine({ start: { x, y: lineY }, end: { x: x + w, y: lineY }, thickness: strokeWidth, color });
+    }
+  });
+  document.setCreator("Biblora PDF Studio");
+  return saveDocument(document);
+}
+
+export async function addTextBox(
+  file: File,
+  text: string,
+  selection: string,
+  placement: { x: number; y: number; width: number },
+  fontSize: number,
+  colorHex: string,
+): Promise<PdfResult> {
+  const content = text.trim();
+  if (!content || content.length > 2000) throw new Error("Enter text between 1 and 2000 characters.");
+  if ([placement.x, placement.y, placement.width].some((value) => !Number.isFinite(value) || value < 0 || value > 100) ||
+      placement.width <= 0 || placement.x + placement.width > 100 || placement.y >= 100) {
+    throw new Error("The text box position and width must fit inside the page.");
+  }
+  if (!Number.isFinite(fontSize) || fontSize < 6 || fontSize > 48) throw new Error("Font size must be between 6 and 48 points.");
+  const document = await loadPdf(file);
+  const selected = new Set(parsePageSelection(selection, document.getPageCount()));
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  const color = pdfColor(colorHex);
+  document.getPages().forEach((page, index) => {
+    if (!selected.has(index)) return;
+    const { width, height } = page.getSize();
+    const x = width * placement.x / 100;
+    const maxWidth = width * placement.width / 100;
+    let y = height - height * placement.y / 100 - fontSize;
+    const lineHeight = fontSize * 1.35;
+    const lines: string[] = [];
+    for (const paragraph of content.split(/\\r?\\n/)) {
+      const words = paragraph.split(/\\s+/).filter(Boolean);
+      let line = "";
+      for (const word of words) {
+        const candidate = line ? line + " " + word : word;
+        if (line && font.widthOfTextAtSize(candidate, fontSize) > maxWidth) {
+          lines.push(line); line = word;
+        } else line = candidate;
+      }
+      if (line) lines.push(line);
+      if (!words.length) lines.push("");
+    }
+    for (const line of lines) {
+      if (y < 18) throw new Error("The text box is too tall for page " + (index + 1) + ".");
+      page.drawText(line, { x, y, size: fontSize, font, color });
+      y -= lineHeight;
+    }
+  });
+  document.setCreator("Biblora PDF Studio");
+  return saveDocument(document);
+}
