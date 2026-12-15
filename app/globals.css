@@ -51,3 +51,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 }
 @media(max-width:360px){.shell{width:calc(100% - 22px)}.books{grid-template-columns:1fr}.actions .btn{font-size:12px;padding:9px 10px}.language-select{max-width:94px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Reader progress and account actions */
+.reader-personal-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.reader-progress{background:#111a31;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:18px 0}
+.reader-progress-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+.reader-progress-heading strong{color:var(--teal);font-variant-numeric:tabular-nums}
+.reader-progress-track{height:8px;border-radius:99px;background:#ffffff18;overflow:hidden;margin:10px 0}
+.reader-progress-track span{display:block;height:100%;border-radius:inherit;background:var(--teal);transition:width .2s ease}
+.reader-description{line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.reader-progress .reader-status{margin:0}
+@media(max-width:680px){.reader-personal-actions{align-items:flex-start}.reader-progress{padding:13px}}
