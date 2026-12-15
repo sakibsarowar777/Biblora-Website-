@@ -9,7 +9,9 @@ import { useLanguage } from "@/components/language-provider";
 type Category = { id: string; slug: string; name: Record<string, string>; icon: string | null; sort_order: number };
 type Book = { id: string; title: string; author_name: string | null; language_code: string; category_id: string | null; slug: string | null; allow_translation: boolean };
 
-const copy: Record<LanguageCode, Record<string, string>> = {
+type InterfaceLanguageCode = (typeof languageOptions)[number]["code"];
+
+const copy: Record<InterfaceLanguageCode, Record<string, string>> = {
   en: { discover:"Discover", categories:"Categories", about:"About", signin:"Sign in", badge:"A WORLD OF KNOWLEDGE, WITHOUT BORDERS", lead:"Every book opens a new universe.", intro:"Explore stories, ideas, and knowledge from around the world. A growing library made for every curious mind.", search:"Search books, authors, subjects...", explore:"Explore the library", collection:"A universe of ideas", sub:"Discover books shared with permission and care.", all:"All categories", empty:"The library is growing. Check back soon for new books.", mission:"A library for everyone", missionText:"Biblora is a free, multilingual library. Books are shared only after rights and permission checks.", read:"Read book", translating:"Translation available", chooseLanguage:"Choose language", languageNote:"The interface language is suggested from your region and device. You can change it any time." },
   bn: { discover:"আবিষ্কার", categories:"বিভাগ", about:"পরিচিতি", signin:"সাইন ইন", badge:"সীমানাহীন জ্ঞানের এক পৃথিবী", lead:"প্রতিটি বই খুলে দেয় নতুন এক মহাবিশ্ব।", intro:"বিশ্বের নানা প্রান্তের গল্প, ধারণা ও জ্ঞান আবিষ্কার করুন। প্রতিটি কৌতূহলী মনের জন্য একটি সমৃদ্ধ লাইব্রেরি।", search:"বই, লেখক বা বিষয় খুঁজুন...", explore:"লাইব্রেরি ঘুরে দেখুন", collection:"ধারণার এক মহাবিশ্ব", sub:"অনুমতি ও যত্নের সঙ্গে শেয়ার করা বই আবিষ্কার করুন।", all:"সব বিভাগ", empty:"লাইব্রেরি সমৃদ্ধ হচ্ছে। নতুন বইয়ের জন্য আবার আসুন।", mission:"সবার জন্য একটি লাইব্রেরি", missionText:"বিবলোরার বইগুলো অধিকার ও অনুমতি যাচাইয়ের পর প্রকাশ করা হয়।", read:"বই পড়ুন", translating:"অনুবাদ সুবিধা", chooseLanguage:"ভাষা নির্বাচন", languageNote:"আপনার অঞ্চল ও ডিভাইস অনুযায়ী ভাষা সাজেস্ট করা হয়েছে। যেকোনো সময় বদলাতে পারবেন।" },
   hi: { discover:"खोजें", categories:"श्रेणियाँ", about:"परिचय", signin:"साइन इन", badge:"सीमाओं से परे ज्ञान की दुनिया", lead:"हर किताब एक नया ब्रह्मांड खोलती है।", intro:"दुनिया भर की कहानियाँ, विचार और ज्ञान खोजें।", search:"किताबें, लेखक, विषय खोजें...", explore:"लाइब्रेरी देखें", collection:"विचारों का संसार", sub:"अनुमति के साथ साझा की गई किताबें खोजें।", all:"सभी श्रेणियाँ", empty:"लाइब्रेरी बढ़ रही है। जल्द फिर आएँ।", mission:"सभी के लिए लाइब्रेरी", missionText:"किताबें अधिकार और अनुमति की जाँच के बाद ही साझा होती हैं।", read:"किताब पढ़ें", translating:"अनुवाद उपलब्ध", chooseLanguage:"भाषा चुनें", languageNote:"भाषा आपके क्षेत्र और डिवाइस के आधार पर सुझाई गई है।" },
@@ -39,7 +41,7 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("all");
   const [loading, setLoading] = useState(true);
-  const t = copy[language];
+  const t = copy[language as InterfaceLanguageCode] ?? copy.en;
   const supabase = useMemo(() => createClient(), []);
 
   useEffect(() => {
