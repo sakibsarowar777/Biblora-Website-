@@ -9,7 +9,7 @@ This is a code audit, not a claim that every feature has been tested in a browse
 
 - Next.js 16 / React 19 web application.
 - Country header + browser language suggestion and manual UI-language provider; language inventory and translation target list are in `lib/i18n/languages.ts`.
-- Home catalogue reads approved books/categories from Supabase.
+- Home catalogue reads approved books/categories from Supabase; now has server-side title/author search, category/language filters, newest/oldest/title sorting, 24-item pagination, and a recoverable load-error state (not yet build-tested).
 - Private PDF endpoint streams an approved book from the private `book-files` bucket.
 - Reader route exists and calls a server translation endpoint page by page.
 - Translation API enforces sign-in, approved-book visibility, rights eligibility, 50 MB PDF size limit, a daily new-page quota RPC, and per-user translation page cache.
@@ -29,6 +29,11 @@ This is a code audit, not a claim that every feature has been tested in a browse
 6. The service worker's offline behavior is limited to the app shell/static assets; it does not provide an offline copy of the entire catalogue or PDFs.
 7. The 2B Android model is not suitable as a universal 4 GB RAM baseline. The 4 GB path needs lightweight local tools and a separately validated compact model or explicit-consent remote translation.
 8. A Vercel production deployment could not be resolved as linked to this GitHub repository in the latest deployment lookup. Deployment linkage and production URL must be reconciled before release.
+
+## Work completed during the first implementation pass
+
+- Created GitHub tracking issue #1 for the full delivery roadmap.
+- Added server-side catalogue search, language filtering, sorting, pagination and a recoverable load-error state to the homepage. This code has been committed but still requires a clean build and live Supabase verification.
 
 ## Delivery sequence
 
