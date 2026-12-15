@@ -21,3 +21,33 @@
 .reader-error{color:#ffb6b6}
 .reader-status{color:var(--muted);font-size:13px}
 @media(max-width:680px){.language-select{max-width:116px}.reader-panel{padding:14px}.pdf-frame{height:65vh}}
+
+
+/* Mobile-first polish: navigation, touch targets and compact book cards */
+.btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.tile{min-height:100px;color:inherit;text-align:start}
+.section{scroll-margin-top:18px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+@media(max-width:680px){
+ .shell{width:min(calc(100% - 28px),560px)}
+ .top{height:auto;min-height:0;padding:14px 0 10px;display:grid;grid-template-columns:1fr auto;gap:12px}
+ .brand{font-size:23px}.actions{gap:8px}
+ .nav{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;padding:9px 2px 2px;border-top:1px solid var(--line);font-size:13px}
+ .nav a{min-height:40px;display:flex;align-items:center;padding:0 7px}
+ .language-select{max-width:112px;min-height:44px;padding:8px}
+ .actions .btn{padding:10px 13px;white-space:nowrap}
+ .hero{padding:54px 0 34px}.hero h1{font-size:clamp(38px,11vw,56px);line-height:1.08;margin:17px 0}
+ .hero p{font-size:15px;line-height:1.7}
+ .search{display:grid;grid-template-columns:1fr;padding:7px;gap:7px;width:100%}
+ .search input{width:100%;min-height:46px;padding:10px 12px}.search .btn{width:100%}
+ .section{padding:30px 0}.section h2{font-size:26px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .tile{padding:15px;min-height:96px}.tile h3{font-size:15px;line-height:1.35;margin:9px 0 0}
+ .books{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .book{padding:14px;border-radius:14px;min-width:0}.book h3{font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+ .book .muted{font-size:13px}.book-read{width:100%;padding:10px 12px;font-size:13px}
+ .footer{padding:24px 0}.reader-shell{padding:18px 0 44px}.reader-panel{padding:14px}
+ .pdf-frame{height:65vh}.reader-controls>*{max-width:100%}.auth-card{padding:22px}
+}
+@media(max-width:360px){.shell{width:calc(100% - 22px)}.books{grid-template-columns:1fr}.actions .btn{font-size:12px;padding:9px 10px}.language-select{max-width:94px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
