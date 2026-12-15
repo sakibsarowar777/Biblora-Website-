@@ -1,4 +1,4 @@
-export const languageOptions = [
+export const translationLanguageOptions = [
   { code: "en", label: "English", nativeName: "English", dir: "ltr" },
   { code: "zh", label: "Chinese", nativeName: "中文", dir: "ltr" },
   { code: "de", label: "German", nativeName: "Deutsch", dir: "ltr" },
@@ -151,9 +151,32 @@ export const languageOptions = [
   { code: "hil_Latn", label: "Hiligaynon", nativeName: "Ilonggo", dir: "ltr" },
 ] as const;
 
+export const languageOptions = [
+  { code: "en", label: "English", nativeName: "English", dir: "ltr" },
+  { code: "bn", label: "Bengali", nativeName: "বাংলা", dir: "ltr" },
+  { code: "hi", label: "Hindi", nativeName: "हिन्दी", dir: "ltr" },
+  { code: "ur", label: "Urdu", nativeName: "اردو", dir: "rtl" },
+  { code: "ar", label: "Arabic", nativeName: "العربية", dir: "rtl" },
+  { code: "es", label: "Spanish", nativeName: "Español", dir: "ltr" },
+  { code: "fr", label: "French", nativeName: "Français", dir: "ltr" },
+  { code: "pt", label: "Portuguese", nativeName: "Português", dir: "ltr" },
+  { code: "de", label: "German", nativeName: "Deutsch", dir: "ltr" },
+  { code: "ru", label: "Russian", nativeName: "Русский", dir: "ltr" },
+  { code: "zh", label: "Chinese", nativeName: "中文", dir: "ltr" },
+  { code: "ja", label: "Japanese", nativeName: "日本語", dir: "ltr" },
+  { code: "ko", label: "Korean", nativeName: "한국어", dir: "ltr" },
+  { code: "id", label: "Indonesian", nativeName: "Bahasa Indonesia", dir: "ltr" },
+  { code: "tr", label: "Turkish", nativeName: "Türkçe", dir: "ltr" },
+  { code: "sw", label: "Swahili", nativeName: "Kiswahili", dir: "ltr" },
+  { code: "vi", label: "Vietnamese", nativeName: "Tiếng Việt", dir: "ltr" },
+  { code: "th", label: "Thai", nativeName: "ไทย", dir: "ltr" },
+  { code: "ms", label: "Malay", nativeName: "Bahasa Melayu", dir: "ltr" },
+  { code: "fa", label: "Persian", nativeName: "فارسی", dir: "rtl" },
+] as const;
+
 export type LanguageCode = (typeof languageOptions)[number]["code"];
 
-const supportedCodes = new Set<string>(languageOptions.map((item) => item.code.toLowerCase()));
+const supportedCodes = new Set<string>(translationLanguageOptions.map((item) => item.code.toLowerCase()));
 const languageAliases: Record<string, LanguageCode> = {
   "eng_latn": "en",
   "zho_hans": "zh",
@@ -277,18 +300,18 @@ export function normalizeLanguageCode(input?: string | null): LanguageCode | nul
   const alias = languageAliases[normalized];
   if (alias) return alias;
   if (supportedCodes.has(normalized)) {
-    return languageOptions.find((item) => item.code.toLowerCase() === normalized)?.code ?? null;
+    return translationLanguageOptions.find((item) => item.code.toLowerCase() === normalized)?.code ?? null;
   }
   const base = normalized.split("_")[0];
   if (supportedCodes.has(base)) {
-    return languageOptions.find((item) => item.code.toLowerCase() === base)?.code ?? null;
+    return translationLanguageOptions.find((item) => item.code.toLowerCase() === base)?.code ?? null;
   }
   return null;
 }
 
 export function getLanguageLabel(code?: string | null): string {
   const normalized = normalizeLanguageCode(code);
-  return languageOptions.find((item) => item.code === normalized)?.label ?? "the requested language";
+  return translationLanguageOptions.find((item) => item.code === normalized)?.label ?? "the requested language";
 }
 
 export function getCountryDefaultLanguage(country?: string | null): LanguageCode | null {
@@ -310,5 +333,5 @@ export function getAcceptLanguage(acceptLanguage?: string | null): LanguageCode 
 
 export function getLanguageDirection(language: string): "ltr" | "rtl" {
   const code = normalizeLanguageCode(language);
-  return languageOptions.find((item) => item.code === code)?.dir ?? "ltr";
+  return translationLanguageOptions.find((item) => item.code === code)?.dir ?? "ltr";
 }
