@@ -40,29 +40,68 @@ export default function Home() {
   const [books, setBooks] = useState<Book[]>([]);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("all");
+  const [languageFilter, setLanguageFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("newest");
+  const [page, setPage] = useState(0);
+  const [totalBooks, setTotalBooks] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const t = copy[language as InterfaceLanguageCode] ?? copy.en;
   const supabase = useMemo(() => createClient(), []);
+  const pageSize = 24;
 
   useEffect(() => {
     let active = true;
-    (async () => {
-      const [categoryResult, bookResult] = await Promise.all([
-        supabase.from("categories").select("id,slug,name,icon,sort_order").order("sort_order"),
-        supabase.from("books").select("id,title,author_name,language_code,category_id,slug,allow_translation").eq("status", "approved").order("created_at", { ascending: false }).limit(60),
-      ]);
-      if (!active) return;
-      if (categoryResult.data) setCategories(categoryResult.data as Category[]);
-      if (bookResult.data) setBooks(bookResult.data as Book[]);
-      setLoading(false);
-    })();
+    supabase.from("categories").select("id,slug,name,icon,sort_order").order("sort_order")
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) setLoadError(language === "bn" ? "বিভাগ লোড করা যায়নি। আবার চেষ্টা করুন।" : "Categories could not be loaded. Please retry.");
+        else setCategories((data ?? []) as Category[]);
+      });
     return () => { active = false; };
-  }, [supabase]);
+  }, [supabase, language]);
 
-  const visible = books.filter((book) =>
-    (selected === "all" || book.category_id === selected) &&
-    (!query || book.title.toLowerCase().includes(query.toLowerCase()) || (book.author_name ?? "").toLowerCase().includes(query.toLowerCase()))
-  );
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setLoadError("");
+    const timer = window.setTimeout(async () => {
+      let request = supabase
+        .from("books")
+        .select("id,title,author_name,language_code,category_id,slug,allow_translation", { count: "exact" })
+        .eq("status", "approved");
+
+      if (selected !== "all") request = request.eq("category_id", selected);
+      if (languageFilter !== "all") request = request.eq("language_code", languageFilter);
+
+      const term = query.trim().replace(/[,%()"\\]/g, " ").replace(/[%_]/g, " ").trim();
+      if (term) request = request.or(`title.ilike.%${term}%,author_name.ilike.%${term}%`);
+
+      const ascending = sortBy === "oldest" || sortBy === "title";
+      const orderColumn = sortBy === "title" ? "title" : "created_at";
+      const { data, error, count } = await request
+        .order(orderColumn, { ascending })
+        .range(page * pageSize, (page + 1) * pageSize - 1);
+
+      if (!active) return;
+      if (error) {
+        setBooks([]);
+        setTotalBooks(0);
+        setLoadError(language === "bn" ? "বই লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।" : "Books could not be loaded. Check your connection and try again.");
+      } else {
+        setBooks((data ?? []) as Book[]);
+        setTotalBooks(count ?? 0);
+      }
+      setLoading(false);
+    }, query.trim() ? 250 : 0);
+
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [supabase, selected, languageFilter, sortBy, page, query, language]);
+
+  const visible = books;
+  const catalogueText = language === "bn"
+    ? { language: "বইয়ের ভাষা", allLanguages: "সব ভাষা", sort: "সাজান", newest: "নতুন আগে", oldest: "পুরোনো আগে", title: "নাম অনুযায়ী", previous: "আগের পৃষ্ঠা", next: "পরের পৃষ্ঠা", page: "পৃষ্ঠা", retry: "আবার চেষ্টা করুন", results: "টি বই পাওয়া গেছে" }
+    : { language: "Book language", allLanguages: "All languages", sort: "Sort by", newest: "Newest first", oldest: "Oldest first", title: "Title A–Z", previous: "Previous", next: "Next", page: "Page", retry: "Retry", results: "books found" };
 
   return <main><div className="shell">
     <header className="top">
@@ -78,7 +117,7 @@ export default function Home() {
     </header>
     <section className="hero">
       <div className="eyebrow">{t.badge}</div><h1>{t.lead}</h1><p>{t.intro}</p>
-      <div className="search"><input aria-label={t.search} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search}/><a className="btn primary" href="#discover">{t.explore}</a></div>
+      <div className="search"><input aria-label={t.search} value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} placeholder={t.search}/><a className="btn primary" href="#discover">{t.explore}</a></div>
       <p className="locale-note">{t.languageNote}</p>
     </section>
     <section className="section" id="categories"><h2>{t.categories}</h2><div className="grid">
@@ -86,12 +125,31 @@ export default function Home() {
       {categories.map((category) => <button className={"tile" + (selected === category.id ? " selected" : "")} key={category.id} onClick={() => setSelected(category.id)}><small>{category.icon || "✧"}</small><h3>{category.name?.[language] || category.name?.en || category.slug}</h3></button>)}
     </div></section>
     <section className="section" id="discover"><div className="eyebrow">{t.collection}</div><h2>{t.explore}</h2><p className="muted">{t.sub}</p>
-      {loading ? <p className="muted">Loading…</p> : <div className="books">{visible.map((book) => <article className="book" key={book.id}>
+      <div style={{display:"flex",gap:12,flexWrap:"wrap",alignItems:"center",margin:"18px 0"}}>
+        <label style={{display:"grid",gap:5,fontSize:13}}>{catalogueText.language}
+          <select value={languageFilter} onChange={(event) => { setLanguageFilter(event.target.value); setPage(0); }} style={{minHeight:42,padding:"8px 12px",borderRadius:10,background:"#111a31",color:"#fff",border:"1px solid #ffffff30"}}>
+            <option value="all">{catalogueText.allLanguages}</option>
+            {languageOptions.map((item) => <option key={item.code} value={item.code}>{item.nativeName}</option>)}
+          </select>
+        </label>
+        <label style={{display:"grid",gap:5,fontSize:13}}>{catalogueText.sort}
+          <select value={sortBy} onChange={(event) => { setSortBy(event.target.value); setPage(0); }} style={{minHeight:42,padding:"8px 12px",borderRadius:10,background:"#111a31",color:"#fff",border:"1px solid #ffffff30"}}>
+            <option value="newest">{catalogueText.newest}</option><option value="oldest">{catalogueText.oldest}</option><option value="title">{catalogueText.title}</option>
+          </select>
+        </label>
+        <span className="muted" style={{alignSelf:"end",fontSize:13}}>{totalBooks} {catalogueText.results}</span>
+      </div>
+      {loading ? <p className="muted">Loading…</p> : loadError ? <div role="alert" className="muted"><p>{loadError}</p><button className="btn primary" onClick={() => setPage((current) => current)}>{catalogueText.retry}</button></div> : <div className="books">{visible.map((book) => <article className="book" key={book.id}>
         <small>{book.language_code.toUpperCase()}</small><h3>{book.title}</h3><p className="muted">{book.author_name || "Unknown author"}</p>
         {book.allow_translation && <p className="translation-chip">{t.translating}</p>}
         <Link className="btn primary book-read" href={"/read/" + book.id}>{t.read}</Link>
       </article>)}</div>}
-      {!loading && visible.length === 0 && <p className="muted">{t.empty}</p>}
+      {!loading && !loadError && visible.length === 0 && <p className="muted">{t.empty}</p>}
+      {!loading && !loadError && totalBooks > pageSize && <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:16,marginTop:24}}>
+        <button className="btn" disabled={page === 0} onClick={() => setPage((current) => Math.max(0, current - 1))}>{catalogueText.previous}</button>
+        <span className="muted">{catalogueText.page} {page + 1} / {Math.ceil(totalBooks / pageSize)}</span>
+        <button className="btn" disabled={(page + 1) * pageSize >= totalBooks} onClick={() => setPage((current) => current + 1)}>{catalogueText.next}</button>
+      </div>}
     </section>
     <section className="section" id="about"><h2>{t.mission}</h2><p className="muted">{t.missionText}</p></section>
     <footer className="footer">Biblora · One World. Endless Books.</footer>
