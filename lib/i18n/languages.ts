@@ -149,6 +149,7 @@ export const translationLanguageOptions = [
   { code: "nap_Latn", label: "Neapolitan", nativeName: "Napoletano", dir: "ltr" },
   { code: "hsb_Latn", label: "Upper Sorbian", nativeName: "Hornjoserbšćina", dir: "ltr" },
   { code: "hil_Latn", label: "Hiligaynon", nativeName: "Ilonggo", dir: "ltr" },
+  { code: "kal_Latn", label: "Greenlandic", nativeName: "Kalaallisut", dir: "ltr" },
 ] as const;
 
 export const languageOptions = [
