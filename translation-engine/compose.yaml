@@ -9,12 +9,12 @@ services:
         apk add --no-cache curl ca-certificates &&
         if [ ! -s /models/Index-Translate-2B.Q4_K_M.gguf ]; then
           curl -fL --retry 5 --retry-delay 3
-          https://huggingface.co/IndexTeam/Index-Translate-2B-GGUF/resolve/0a622669d15a139787818187e6263d19e4a1ffb5/Index-Translate-2B.Q4_K_M.gguf
+          https://huggingface.co/IndexTeam/Index-Translate-2B-GGUF/resolve/main/Index-Translate-2B.Q4_K_M.gguf
           -o /models/Index-Translate-2B.Q4_K_M.gguf;
         fi &&
         if [ ! -s /models/Index-Translate-2B.mmproj-Q8_0.gguf ]; then
           curl -fL --retry 5 --retry-delay 3
-          https://huggingface.co/IndexTeam/Index-Translate-2B-GGUF/resolve/0a622669d15a139787818187e6263d19e4a1ffb5/Index-Translate-2B.mmproj-Q8_0.gguf
+          https://huggingface.co/IndexTeam/Index-Translate-2B-GGUF/resolve/main/Index-Translate-2B.mmproj-Q8_0.gguf
           -o /models/Index-Translate-2B.mmproj-Q8_0.gguf;
         fi
       '
