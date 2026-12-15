@@ -112,3 +112,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .reader-page-jump label{font-size:12px;color:var(--muted)}
 .reader-page-jump input{width:76px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#090d1f;color:#f7f5ff;padding:8px;font:inherit}
 .reader-page-jump .btn{min-height:44px;padding:9px 14px}
+
+
+.account-settings-shell{width:min(720px,calc(100% - 32px));margin:0 auto;padding:32px 0 70px}
+.account-settings-card{width:100%;margin-top:18px}
+.account-settings-card form{display:grid;gap:8px}
+.account-settings-card form label{margin-top:7px}
+.account-settings-card form input,.account-settings-card form select{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:#090d1f;color:#f7f5ff;padding:11px 13px;font:inherit;margin-bottom:8px}
+.account-settings-card form select option{background:#10172b;color:#f7f5ff}
+.account-email{display:flex;flex-direction:column;gap:5px;padding:12px 0;margin:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.account-settings-card .btn{margin:8px 0}
