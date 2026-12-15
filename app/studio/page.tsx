@@ -11,6 +11,8 @@ import {
   fillPdfFormFields,
   flattenPdfForm,
   addImageStamp,
+  addShapeOverlay,
+  addTextBox,
   addPageNumbers,
   highlightPages,
   updatePdfMetadata,
@@ -37,6 +39,7 @@ const tabs: { id: ToolTab; label: string }[] = [
   { id: "reverse", label: "Reverse pages" },
   { id: "forms", label: "PDF forms" },
   { id: "stamp", label: "Image / signature stamp" },
+  { id: "annotation", label: "Text & shapes" },
   { id: "rotate", label: "Rotate" },
   { id: "merge", label: "Merge" },
   { id: "edit", label: "Text & watermark" },
@@ -77,6 +80,20 @@ export default function PdfStudioPage() {
   const [stampY, setStampY] = useState("10");
   const [stampWidth, setStampWidth] = useState("25");
   const [stampHeight, setStampHeight] = useState("15");
+  const [annotationKind, setAnnotationKind] = useState<"rectangle" | "ellipse" | "line" | "underline" | "strike">("rectangle");
+  const [annotationX, setAnnotationX] = useState("10");
+  const [annotationY, setAnnotationY] = useState("20");
+  const [annotationWidth, setAnnotationWidth] = useState("45");
+  const [annotationHeight, setAnnotationHeight] = useState("12");
+  const [annotationColor, setAnnotationColor] = useState("#e04545");
+  const [annotationBorder, setAnnotationBorder] = useState("2");
+  const [annotationOpacity, setAnnotationOpacity] = useState("0.12");
+  const [boxText, setBoxText] = useState("");
+  const [boxX, setBoxX] = useState("10");
+  const [boxY, setBoxY] = useState("15");
+  const [boxWidth, setBoxWidth] = useState("80");
+  const [boxFontSize, setBoxFontSize] = useState("12");
+  const [boxColor, setBoxColor] = useState("#202938");
   const [watermark, setWatermark] = useState("BIBLORA");
   const [note, setNote] = useState("");
   const [documentText, setDocumentText] = useState("");
@@ -373,6 +390,39 @@ export default function PdfStudioPage() {
           <label className="studio-field">Height (%)<input type="number" min="1" max="100" value={stampHeight} onChange={(event) => setStampHeight(event.target.value)} disabled={busy} /></label>
         </div>
         <button className="studio-button" type="button" disabled={!activeFile || !stampFile || busy || [stampX,stampY,stampWidth,stampHeight].some((v) => !/^\\d+(\\.\\d+)?$/.test(v))} onClick={() => runPdfOperation("Image stamp", "stamped", () => addImageStamp(activeFile!, stampFile!, pageRange, {x:Number(stampX),y:Number(stampY),width:Number(stampWidth),height:Number(stampHeight)}))}>Apply image stamp</button>
+      </div>}
+
+      {tab === "annotation" && <div className="studio-tool-panel">
+        <h3>Text boxes and shape annotations</h3>
+        <p>Add vector marks to selected pages. Coordinates and sizes are percentages of each page; the original page remains underneath the new annotation.</p>
+        <label className="studio-field">Pages<input value={pageRange} onChange={(event) => setPageRange(event.target.value)} placeholder="all or 1, 3-5" disabled={!activeFile || busy} /></label>
+        <div className="studio-separator" />
+        <h3>Add a text box</h3>
+        <label className="studio-field">Text<textarea rows={3} maxLength={2000} value={boxText} onChange={(event) => setBoxText(event.target.value)} disabled={!activeFile || busy} placeholder="Write a note to place on the selected pages." /></label>
+        <div className="studio-action-row">
+          <label className="studio-field">X from left (%)<input type="number" min="0" max="100" value={boxX} onChange={(event) => setBoxX(event.target.value)} disabled={busy} /></label>
+          <label className="studio-field">Y from top (%)<input type="number" min="0" max="100" value={boxY} onChange={(event) => setBoxY(event.target.value)} disabled={busy} /></label>
+          <label className="studio-field">Width (%)<input type="number" min="1" max="100" value={boxWidth} onChange={(event) => setBoxWidth(event.target.value)} disabled={busy} /></label>
+          <label className="studio-field">Font size (pt)<input type="number" min="6" max="48" value={boxFontSize} onChange={(event) => setBoxFontSize(event.target.value)} disabled={busy} /></label>
+          <label className="studio-field">Text colour<input type="color" value={boxColor} onChange={(event) => setBoxColor(event.target.value)} disabled={busy} /></label>
+        </div>
+        <button className="studio-button" type="button" disabled={!activeFile || busy || !boxText.trim() || [boxX,boxY,boxWidth,boxFontSize].some((v) => !/^\\d+(\\.\\d+)?$/.test(v))} onClick={() => runPdfOperation("Text box", "with-text-box", () => addTextBox(activeFile!, boxText, pageRange, {x:Number(boxX),y:Number(boxY),width:Number(boxWidth)}, Number(boxFontSize), boxColor))}>Place text box</button>
+        <div className="studio-separator" />
+        <h3>Add a shape or line</h3>
+        <div className="studio-action-row">
+          <label className="studio-field">Shape<select value={annotationKind} onChange={(event) => setAnnotationKind(event.target.value as typeof annotationKind)} disabled={busy}><option value="rectangle">Rectangle</option><option value="ellipse">Oval</option><option value="line">Diagonal line</option><option value="underline">Underline</option><option value="strike">Strike-through</option></select></label>
+          <label className="studio-field">Colour<input type="color" value={annotationColor} onChange={(event) => setAnnotationColor(event.target.value)} disabled={busy} /></label>
+          <label className="studio-field">Stroke (pt)<input type="number" min="0.5" max="20" step="0.5" value={annotationBorder} onChange={(event) => setAnnotationBorder(event.target.value)} disabled={busy} /></label>
+          <label className="studio-field">Fill opacity<input type="number" min="0" max="0.8" step="0.05" value={annotationOpacity} onChange={(event) => setAnnotationOpacity(event.target.value)} disabled={busy} /></label>
+        </div>
+        <div className="studio-action-row">
+          <label className="studio-field">X from left (%)<input type="number" min="0" max="100" value={annotationX} onChange={(event) => setAnnotationX(event.target.value)} disabled={busy} /></label>
+          <label className="studio-field">Y from top (%)<input type="number" min="0" max="100" value={annotationY} onChange={(event) => setAnnotationY(event.target.value)} disabled={busy} /></label>
+          <label className="studio-field">Width (%)<input type="number" min="1" max="100" value={annotationWidth} onChange={(event) => setAnnotationWidth(event.target.value)} disabled={busy} /></label>
+          <label className="studio-field">Height (%)<input type="number" min="1" max="100" value={annotationHeight} onChange={(event) => setAnnotationHeight(event.target.value)} disabled={busy} /></label>
+        </div>
+        <button className="studio-button secondary" type="button" disabled={!activeFile || busy || [annotationX,annotationY,annotationWidth,annotationHeight,annotationBorder,annotationOpacity].some((v) => !/^\\d+(\\.\\d+)?$/.test(v))} onClick={() => runPdfOperation("Shape annotation", "annotated", () => addShapeOverlay(activeFile!, pageRange, annotationKind, {x:Number(annotationX),y:Number(annotationY),width:Number(annotationWidth),height:Number(annotationHeight)}, annotationColor, Number(annotationBorder), Number(annotationOpacity)))}>Add shape</button>
+        <p className="studio-hint">Text uses the built-in Helvetica font and supports Latin/Western characters. These are page-content overlays, not movable PDF comment annotations after export.</p>
       </div>}
 
       {tab === "rotate" && <div className="studio-tool-panel">
