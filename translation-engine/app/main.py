@@ -94,3 +94,20 @@ async def translate_text(body: TranslationRequest) -> dict[str, Any]:
         min(4096, int(len(text) * 2.2) + 256),
     )
     return {"translated_text": output, "source_text": text, "model": MODEL_NAME, "engine": "biblora-local"}
+
+def parse_result(output: str) -> dict[str, str]:
+    cleaned = output.strip()
+    fence = chr(96) * 3
+    if cleaned.startswith(fence):
+        cleaned = cleaned.split("\n", 1)[-1]
+        if cleaned.endswith(fence):
+            cleaned = cleaned[:-3].strip()
+    start, end = cleaned.find("{"), cleaned.rfind("}")
+    try:
+        data = json.loads(cleaned[start:end + 1])
+        source, translated = data["source_text"], data["translated_text"]
+        if not isinstance(source, str) or not isinstance(translated, str) or not source.strip() or not translated.strip():
+            raise ValueError("Incomplete extraction")
+        return {"source_text": source.strip(), "translated_text": translated.strip()}
+    except (json.JSONDecodeError, ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(status_code=502, detail="Visual scanner could not extract a complete page.") from exc
