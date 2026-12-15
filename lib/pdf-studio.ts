@@ -53,7 +53,7 @@ export function parsePageSelection(expression: string, totalPages: number): numb
   const value = expression.trim().toLowerCase();
   if (!Number.isInteger(totalPages) || totalPages < 1) throw new Error("This PDF has no pages.");
   if (!value || value === "all") return Array.from({ length: totalPages }, (_, index) => index);
-  if (!/^[0-9]+(?:\\s*-\\s*[0-9]+)?(?:\\s*,\\s*[0-9]+(?:\\s*-\\s*[0-9]+)?)*$/.test(value)) {
+  if (!/^[0-9]+(?:\s*-\s*[0-9]+)?(?:\s*,\s*[0-9]+(?:\s*-\s*[0-9]+)?)*$/.test(value)) {
     throw new Error("Use page numbers such as 1, 3-5, 8.");
   }
 
@@ -76,7 +76,7 @@ export function parsePageSelection(expression: string, totalPages: number): numb
 }
 
 function safeName(value: string) {
-  return value.replace(/\\.pdf$/i, "").replace(/[^a-z0-9-_]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 70) || "biblora-document";
+  return value.replace(/\.pdf$/i, "").replace(/[^a-z0-9-_]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 70) || "biblora-document";
 }
 
 async function saveDocument(document: PDFDocument): Promise<PdfResult> {
@@ -192,7 +192,7 @@ export async function addTextNote(file: File, text: string, selection: string): 
   const selected = new Set(indices);
   const font = await document.embedFont(StandardFonts.Helvetica);
   const fontSize = 12;
-  const lines = value.split(/\\r?\\n/).slice(0, 8);
+  const lines = value.split(/\r?\n/).slice(0, 8);
   document.getPages().forEach((page, index) => {
     if (!selected.has(index)) return;
     const { height } = page.getSize();
@@ -232,9 +232,9 @@ export async function imagesToPdf(files: File[]): Promise<PdfResult> {
     let image;
     try {
       const bytes = await file.arrayBuffer();
-      if (type === "image/jpeg" || /\\.jpe?g$/i.test(file.name)) {
+      if (type === "image/jpeg" || /\.jpe?g$/i.test(file.name)) {
         image = await document.embedJpg(bytes);
-      } else if (type === "image/png" || /\\.png$/i.test(file.name)) {
+      } else if (type === "image/png" || /\.png$/i.test(file.name)) {
         image = await document.embedPng(bytes);
       } else {
         throw new Error(file.name + " is not a JPG or PNG image.");
@@ -261,7 +261,7 @@ export async function imagesToPdf(files: File[]): Promise<PdfResult> {
 }
 
 export async function textToPdf(text: string, title: string): Promise<PdfResult> {
-  const value = text.replace(/\\r/g, "").trim();
+  const value = text.replace(/\r/g, "").trim();
   if (!value) throw new Error("Enter some text to create a PDF.");
   if (value.length > 100_000) throw new Error("Text documents are limited to 100,000 characters in this workspace.");
   const document = await PDFDocument.create();
@@ -274,9 +274,9 @@ export async function textToPdf(text: string, title: string): Promise<PdfResult>
   const maxWidth = pageWidth - margin * 2;
   let page = document.addPage([pageWidth, pageHeight]);
   let y = pageHeight - margin;
-  const paragraphs = value.split("\\n");
+  const paragraphs = value.split("\n");
   for (const paragraph of paragraphs) {
-    const words = paragraph.split(/\\s+/).filter(Boolean);
+    const words = paragraph.split(/\s+/).filter(Boolean);
     let line = "";
     const lines: string[] = [];
     for (const word of words) {
