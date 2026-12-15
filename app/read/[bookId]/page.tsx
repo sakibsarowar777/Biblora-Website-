@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -46,6 +46,8 @@ export default function ReaderPage() {
   const [book, setBook] = useState<Book | null>(null);
   const [loading, setLoading] = useState(true);
   const [pageNumber, setPageNumber] = useState(1);
+  const [pdfZoom, setPdfZoom] = useState("page-width");
+  const pdfViewerRef = useRef<HTMLElement | null>(null);
   const [pageInput, setPageInput] = useState("1");
   const [totalPages, setTotalPages] = useState<number | null>(null);
   const [targetLanguage, setTargetLanguage] = useState<LanguageCode>(language);
@@ -230,8 +232,27 @@ export default function ReaderPage() {
       <p className="reader-status">{t.currentPage} {pageNumber}{totalPages ? " " + t.of + " " + totalPages : ""}</p>
     </section>}
     <section className="reader-panel">
-      <h2>{t.original}</h2>
-      <iframe className="pdf-frame" title={book.title} src={"/api/books/" + book.id + "/pdf#page=" + pageNumber} />
+      <div className="reader-viewer-heading">
+        <h2>{t.original}</h2>
+        <div className="reader-viewer-actions">
+          <button className="btn" type="button" disabled={pageNumber <= 1} onClick={() => setPageNumber((value) => Math.max(1, value - 1))}>− Page</button>
+          <span className="reader-status">{t.page} {pageNumber}{totalPages ? " " + t.of + " " + totalPages : ""}</span>
+          <button className="btn" type="button" disabled={totalPages !== null && pageNumber >= totalPages} onClick={() => setPageNumber((value) => totalPages ? Math.min(totalPages, value + 1) : value + 1)}>Page +</button>
+          <label className="reader-zoom-control">Zoom
+            <select aria-label="PDF zoom" value={pdfZoom} onChange={(event) => setPdfZoom(event.target.value)}>
+              <option value="page-width">Fit width</option><option value="page-fit">Fit page</option><option value="page-actual">Actual size</option>
+              <option value="50">50%</option><option value="75">75%</option><option value="100">100%</option><option value="125">125%</option><option value="150">150%</option><option value="200">200%</option>
+            </select>
+          </label>
+          <a className="btn" href={"/api/books/" + book.id + "/pdf"} download>Download</a>
+          <a className="btn" href={"/api/books/" + book.id + "/pdf#page=" + pageNumber + "&zoom=" + pdfZoom} target="_blank" rel="noreferrer">Open PDF</a>
+          <button className="btn" type="button" onClick={() => { void pdfViewerRef.current?.requestFullscreen?.().catch(() => setError("Fullscreen is not available in this browser.")); }}>Fullscreen</button>
+        </div>
+      </div>
+      <div ref={pdfViewerRef} className="reader-pdf-stage">
+        <iframe className="pdf-frame" title={book.title} src={"/api/books/" + book.id + "/pdf#page=" + pageNumber + "&zoom=" + pdfZoom} />
+      </div>
+      <p className="reader-status">Use the PDF viewer's built-in search and print controls. The PDF is streamed privately and is not added to public storage.</p>
     </section>
     <section className="reader-panel">
       <h2>{t.translation}</h2>
@@ -254,5 +275,17 @@ export default function ReaderPage() {
         <article className="reader-page"><h3>Page {translatedPage.page_number} · {translationLanguageOptions.find((item) => item.code === targetLanguage)?.nativeName}</h3>{translatedPage.translated_text}</article>
       </div>}
     </section>
+      <style jsx>{`
+      .reader-viewer-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+      .reader-viewer-heading h2{margin:0}
+      .reader-viewer-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+      .reader-zoom-control{display:flex;align-items:center;gap:6px;font-size:13px}
+      .reader-zoom-control select{min-height:42px;border-radius:9px;padding:7px 10px;background:var(--panel,#fff);color:inherit;border:1px solid var(--line,#ccc)}
+      .reader-pdf-stage{width:100%;overflow:hidden;border-radius:12px}
+      .reader-pdf-stage:fullscreen{background:#111;padding:12px;display:flex;align-items:center;justify-content:center}
+      .reader-pdf-stage:fullscreen .pdf-frame{height:calc(100vh - 24px);width:100%}
+      .reader-viewer-actions .btn{min-height:42px}
+      @media(max-width:640px){.reader-viewer-actions{width:100%}.reader-viewer-actions .btn{flex:1}.reader-zoom-control{flex:1}.reader-zoom-control select{flex:1}}
+`}</style>
   </main>;
 }
