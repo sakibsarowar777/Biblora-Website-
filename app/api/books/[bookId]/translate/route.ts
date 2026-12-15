@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
-import { normalizeLanguageCode } from "@/lib/i18n/languages";
+import { getLanguageLabel, normalizeLanguageCode } from "@/lib/i18n/languages";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 type RouteContext = { params: Promise<{ bookId: string }> };
 type PdfTextItem = { str?: string };
@@ -24,40 +24,64 @@ function splitText(input: string, limit = 3500): string[] {
   return chunks;
 }
 
-async function translateChunks(chunks: string[], target: string, source?: string) {
-  const key = process.env.GOOGLE_TRANSLATE_API_KEY;
-  if (!key) throw new Error("TRANSLATION_PROVIDER_NOT_CONFIGURED");
+async function translateChunks(
+  chunks: string[],
+  target: string,
+  source: string | null,
+  engineUrl: string,
+  engineKey: string,
+) {
   const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
   if (chunks.length === 0 || chunks.length > 40 || totalLength > 20000) {
     throw new Error("PAGE_TEXT_TOO_LARGE");
   }
-  const response = await fetch(
-    "https://translation.googleapis.com/language/translate/v2?key=" + encodeURIComponent(key),
-    {
+  const translated: string[] = [];
+  for (const chunk of chunks) {
+    const response = await fetch(engineUrl + "/v1/translate", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + engineKey },
       body: JSON.stringify({
-        q: chunks,
-        target,
-        ...(source && source !== "und" ? { source } : {}),
-        format: "text",
+        text: chunk,
+        target_language: getLanguageLabel(target),
+        source_language: source ? getLanguageLabel(source) : undefined,
       }),
       cache: "no-store",
-      signal: AbortSignal.timeout(45000),
-    },
-  );
+      signal: AbortSignal.timeout(240000),
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok || typeof payload?.translated_text !== "string") {
+      throw new Error("TRANSLATION_ENGINE_ERROR");
+    }
+    translated.push(payload.translated_text);
+  }
+  return translated;
+}
+
+async function translateScannedPdfPage(
+  pdfFile: Blob,
+  pageNumber: number,
+  target: string,
+  source: string | null,
+  engineUrl: string,
+  engineKey: string,
+) {
+  const form = new FormData();
+  form.append("file", pdfFile, "source.pdf");
+  form.append("page_number", String(pageNumber));
+  form.append("target_language", getLanguageLabel(target));
+  if (source) form.append("source_language", getLanguageLabel(source));
+  const response = await fetch(engineUrl + "/v1/translate-pdf-page", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + engineKey },
+    body: form,
+    cache: "no-store",
+    signal: AbortSignal.timeout(240000),
+  });
   const payload = await response.json().catch(() => null);
-  if (!response.ok) {
-    const message = typeof payload?.error?.message === "string" ? payload.error.message : "Translation provider request failed.";
-    throw new Error("TRANSLATION_PROVIDER_ERROR:" + message.slice(0, 240));
+  if (!response.ok || typeof payload?.source_text !== "string" || typeof payload?.translated_text !== "string") {
+    throw new Error("SCANNED_PAGE_ENGINE_ERROR");
   }
-  const translations = payload?.data?.translations;
-  if (!Array.isArray(translations) || translations.length !== chunks.length) {
-    throw new Error("TRANSLATION_PROVIDER_INVALID_RESPONSE");
-  }
-  return translations.map((item: { translatedText?: unknown }) =>
-    typeof item.translatedText === "string" ? item.translatedText : ""
-  );
+  return { sourceText: payload.source_text, translatedText: payload.translated_text };
 }
 
 export async function POST(request: Request, context: RouteContext) {
@@ -106,10 +130,12 @@ export async function POST(request: Request, context: RouteContext) {
     }, { status: 403 });
   }
 
-  if (!process.env.GOOGLE_TRANSLATE_API_KEY) {
+  const engineUrl = process.env.BIBLORA_TRANSLATION_URL?.replace(/\/+$/, "");
+  const engineKey = process.env.BIBLORA_ENGINE_API_KEY;
+  if (!engineUrl || !engineKey) {
     return Response.json({
-      error: "The translation engine is ready, but its Google Cloud Translation key has not been configured yet.",
-      code: "TRANSLATION_PROVIDER_NOT_CONFIGURED",
+      error: "Biblora's self-hosted translation engine is not connected yet.",
+      code: "TRANSLATION_ENGINE_NOT_CONFIGURED",
     }, { status: 503 });
   }
 
@@ -160,7 +186,7 @@ export async function POST(request: Request, context: RouteContext) {
         source_language_code: sourceLanguage ?? "und",
         target_language_code: targetLanguage,
         source_checksum: checksum,
-        provider: "google-translate-basic",
+        provider: "biblora-index-translate-2b-self-hosted",
         status: "partial",
         page_count: pdfDocument.numPages,
         created_by: user.id,
@@ -195,15 +221,9 @@ export async function POST(request: Request, context: RouteContext) {
       return Response.json({ error: "This translation is marked complete but the requested page is missing. Please contact support." }, { status: 409 });
     }
 
-    const quota = await supabase.rpc("consume_translation_quota", { p_pages: 1 });
-    if (quota.error) return Response.json({ error: "Could not check the daily translation limit." }, { status: 503 });
-    if (quota.data !== true) {
-      return Response.json({ error: "Daily translation allowance reached. The current limit is 10 new pages per account per day." }, { status: 429 });
-    }
-
     const pdfPage = await pdfDocument.getPage(pageNumber);
     const textContent = await pdfPage.getTextContent();
-    const sourceText = (textContent.items as PdfTextItem[])
+    let sourceText = (textContent.items as PdfTextItem[])
       .map((item) => typeof item.str === "string" ? item.str : "")
       .filter(Boolean)
       .join(" ")
@@ -211,33 +231,42 @@ export async function POST(request: Request, context: RouteContext) {
       .replace(/ *\n */g, "\n")
       .trim();
 
+    let translatedText: string | null = null;
     if (!sourceText || sourceText.replace(/\s/g, "").length < 12) {
-      return Response.json({
-        error: "No selectable text was found on this page. It may be a scanned image; OCR support must be enabled for this document.",
-        code: "OCR_REQUIRED",
-        pageNumber,
-      }, { status: 422 });
+      try {
+        const scanned = await translateScannedPdfPage(pdfFile, pageNumber, targetLanguage, sourceLanguage, engineUrl, engineKey);
+        sourceText = scanned.sourceText;
+        translatedText = scanned.translatedText;
+      } catch {
+        return Response.json({
+          error: "The local visual scanner could not read this scanned page. Try a clearer scan or a higher-capacity model.",
+          code: "LOCAL_SCANNER_FAILED",
+          pageNumber,
+        }, { status: 422 });
+      }
     }
 
-    const chunks = splitText(sourceText);
-    let translatedChunks: string[];
-    try {
-      translatedChunks = await translateChunks(chunks, targetLanguage, sourceLanguage ?? undefined);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Translation failed.";
-      if (message === "PAGE_TEXT_TOO_LARGE") {
-        return Response.json({ error: "This page contains too much text for one safe translation request. It needs paragraph-level processing." }, { status: 413 });
-      }
-      if (message.startsWith("TRANSLATION_PROVIDER_ERROR:")) {
-        return Response.json({ error: message.replace("TRANSLATION_PROVIDER_ERROR:", "") }, { status: 502 });
-      }
-      if (message === "TRANSLATION_PROVIDER_INVALID_RESPONSE") {
-        return Response.json({ error: "The translation provider returned an incomplete response. No page was saved." }, { status: 502 });
-      }
-      return Response.json({ error: "The translation provider is unavailable. Please try again later." }, { status: 503 });
+    const quota = await supabase.rpc("consume_translation_quota", { p_pages: 1 });
+    if (quota.error) return Response.json({ error: "Could not check the daily translation limit." }, { status: 503 });
+    if (quota.data !== true) {
+      return Response.json({ error: "Daily translation allowance reached. The current limit is 10 new pages per account per day." }, { status: 429 });
     }
 
-    const translatedText = translatedChunks.join("\n\n");
+    if (!translatedText) {
+      const chunks = splitText(sourceText);
+      try {
+        const translatedChunks = await translateChunks(chunks, targetLanguage, sourceLanguage, engineUrl, engineKey);
+        translatedText = translatedChunks.join("\n\n");
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Translation failed.";
+        if (message === "PAGE_TEXT_TOO_LARGE") {
+          return Response.json({ error: "This page contains too much text for one safe translation request. It needs paragraph-level processing." }, { status: 413 });
+        }
+        return Response.json({ error: "Biblora's self-hosted translation engine is unavailable or returned an incomplete result." }, { status: 503 });
+      }
+    }
+
+
     const saved = await supabase.from("book_translation_pages").upsert({
       translation_id: translation.id,
       page_number: pageNumber,
@@ -268,7 +297,7 @@ export async function POST(request: Request, context: RouteContext) {
       pages: [saved.data],
       cached: false,
       status: completed ? "completed" : "partial",
-      translationNotice: "Machine translation: review important names, technical terms, tables and legal or medical content against the original.",
+      translationNotice: "Biblora local AI translation: review important names, technical terms, tables and legal or medical content against the original.",
     }, { headers: { "Cache-Control": "private, no-store" } });
   } finally {
     await loadingTask.destroy();
