@@ -9,7 +9,8 @@ This is a code audit, not a claim that every feature has been tested in a browse
 
 - Next.js 16 / React 19 web application.
 - Country header + browser language suggestion and manual UI-language provider; language inventory and translation target list are in `lib/i18n/languages.ts`.
-- Home catalogue reads approved books/categories from Supabase; now has server-side title/author search, category/language filters, newest/oldest/title sorting, 24-item pagination, and a recoverable load-error state (not yet build-tested).
+- Home catalogue reads approved books/categories from Supabase; it has server-side title/author search, category/language filters, newest/oldest/title sorting, 24-item pagination, and a recoverable load-error state. Each book card now links to a separate metadata page and directly to the reader (not yet build-tested).
+- `/books/[bookId]` shows approved-book description, author, publisher, language, country, category, page count, file size, ISBN, rights category/declaration, and translation permission.
 - Private PDF endpoint streams an approved book from the private `book-files` bucket.
 - Reader route calls a server translation endpoint page by page. It now also loads and saves per-user bookmarks and reading progress using the existing `bookmarks` and `reading_progress` tables; saved page navigation is restored and the PDF frame is directed to the selected page. This reader update still needs browser/device testing.
 - Translation API enforces sign-in, approved-book visibility, rights eligibility, 50 MB PDF size limit, a daily new-page quota RPC, and per-user translation page cache.
@@ -36,6 +37,7 @@ This is a code audit, not a claim that every feature has been tested in a browse
 - Added server-side catalogue search, language filtering, sorting, pagination and a recoverable load-error state to the homepage. This code has been committed but still requires a clean build and live Supabase verification.
 - Added reader bookmark toggle and authenticated reading-progress restore/autosave using existing RLS-protected tables. The reader description is now displayed when present, and the PDF frame follows the reader page controls. No database schema or RLS policy was changed.
 - Hardened bookmark/progress save error handling and added responsive reader progress styling.
+- Added `/books/[bookId]` as an approved-only book details page and linked it from catalogue cards. It uses the current live database fields and does not expose private storage paths.
 - Verified the live Supabase project is healthy and inspected the actual `books`, `bookmarks`, and `reading_progress` columns and RLS policies. The `books` table currently has zero rows, so book-level interaction testing remains blocked until an approved test book is present.
 - Build verification remains outstanding: this repository has no checked-in CI workflow or package lockfile, no workflow runs/status checks were reported for the new commit, and this environment could not clone the repository to run `npm run build`.
 
