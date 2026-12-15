@@ -263,3 +263,21 @@ body{background:radial-gradient(ellipse at 76% 8%,#24204455 0,transparent 34%),r
  .reader-pages{grid-template-columns:1fr}
 }
 @media(max-width:380px){.book-metadata{grid-template-columns:1fr}.book-cover-placeholder{width:82%}}
+
+
+/* The user's private shelf and settings inherit the same world, without clutter */
+.personal-library-shell,.account-settings-shell{position:relative}
+.personal-library-header{padding:28px 0 24px;border-color:#ffffff22}
+.personal-library-header .reader-title{font:600 clamp(36px,5vw,54px) 'Playfair Display',serif;letter-spacing:-1px;margin:14px 0}
+.personal-library-actions .btn,.account-settings-shell>a{border-radius:3px}
+.personal-library-search input{border-radius:3px;background:#101625;border-color:#ffffff27;box-shadow:0 12px 35px #0004}
+.personal-library-section-heading{border-bottom:1px solid #ffffff19;padding-bottom:12px}
+.personal-library-section-heading h2{font:600 26px 'Playfair Display',serif}
+.personal-library-books .book{border-radius:3px;background:linear-gradient(145deg,#1a2134,#0e1421);transition:transform .3s,border-color .3s}
+.personal-library-books .book:hover{transform:translateY(-4px);border-color:#b8f3dc66}
+.account-settings-card{border-radius:4px;background:linear-gradient(145deg,#151c2c,#0d121e);border-color:#ffffff26;box-shadow:0 24px 70px #0006}
+.account-settings-card h1{font:600 34px 'Playfair Display',serif}
+.account-settings-card form input,.account-settings-card form select{border-radius:3px;background:#090e19}
+.account-settings-card form .btn{border-radius:3px}
+.account-settings-card>a{display:inline-block;margin-top:16px;color:var(--teal)}
+@media(max-width:680px){.personal-library-header .reader-title{font-size:36px}.personal-library-actions .btn{min-width:0;padding:10px 9px;font-size:12px}}
