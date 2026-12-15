@@ -51,4 +51,4 @@ Biblora keeps the public web library and adds a native Android app. The Android 
 
 ## Current status
 
-This repository currently contains a Next.js PWA and a separate self-hosted FastAPI/llama.cpp translation-engine prototype. It does not yet contain a native Android app, verified Android inference runtime, or a production-tested on-device translation pipeline. The web Offline Vault page stores PDFs encrypted in browser IndexedDB; it is not a substitute for Android Keystore and does not perform local AI inference.
+This repository currently contains a Next.js PWA, a separate self-hosted FastAPI/llama.cpp translation-engine prototype, and an initial Android on-device text-inference proof of concept in `android-ondevice/`. The POC uses `llama.rn` and is not yet a complete installable native app; its exact model load, translation quality, memory use, and performance have not been verified on a Galaxy Note 9. It intentionally starts without the vision projector. The web Offline Vault page stores PDFs encrypted in browser IndexedDB; it is not a substitute for Android Keystore and does not perform local AI inference.
