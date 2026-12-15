@@ -27,6 +27,11 @@ function assertTotalBytes(files: File[]) {
   }
 }
 
+export async function getPdfPageCount(file: File): Promise<number> {
+  const document = await loadPdf(file);
+  return document.getPageCount();
+}
+
 async function loadPdf(file: File) {
   assertPdfFile(file);
   let document: PDFDocument;
