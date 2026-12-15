@@ -46,3 +46,13 @@ Test on real 4 GB RAM devices, not only emulators:
 9. Test Android 10+ and arm64-v8a builds, storage permission handling, file picker, scoped storage, and install/update flows.
 
 A feature is labelled supported on 4 GB only after these tests pass. Until then, label it experimental or coming soon.
+
+## Implemented model gate (proof of concept)
+
+The 1.31 GB Index-Translate-2B Q4_K_M text model is fetched on demand from its pinned Hugging Face revision; it is not stored in Git or bundled in the APK. The Android integration now requires native device diagnostics before download/load:
+- below 6 GB total RAM: block the 2B model;
+- before download: require at least 2.5 GB free storage;
+- before load: also require at least 2.5 GB currently available RAM.
+
+These are conservative engineering gates, not verified compatibility guarantees. The 4 GB experience must use PDF features that do not require the 2B model, plus a separately validated compact translation engine or a clearly consented cloud fallback. The app must not silently upload private PDFs. The current repository still does not contain a complete native Android app or signed APK/AAB.
+
