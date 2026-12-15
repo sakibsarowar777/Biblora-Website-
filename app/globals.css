@@ -68,7 +68,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 /* Catalogue book detail actions and book information pages */
 .book-action-row{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
 .book-action-row .book-read{margin-top:0}
-.book-details{border:1px solid var(--line);background:#ffffff08;color:var(--text)}
+.book-details{border:1px solid var(--line);background:#ffffff08;color:#f7f5ff}
 .book-detail-shell{padding:28px 0 64px}
 .book-detail-header{align-items:flex-end}
 .book-detail-header .eyebrow{margin:18px 0 0}
