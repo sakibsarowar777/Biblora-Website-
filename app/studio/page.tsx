@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import {
   addTextNote,
+  PDF_STUDIO_LIMITS,
   duplicatePages,
   cropPages,
   reversePages,
@@ -157,20 +158,23 @@ export default function PdfStudioPage() {
     const incoming = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (!incoming.length) return;
-    const accepted = incoming.filter((file) =>
+    const pdfs = incoming.filter((file) =>
       file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"),
     );
-    if (accepted.length !== incoming.length) {
-      setError("Some selected files were skipped because they are not PDFs.");
-    } else {
-      setError("");
-    }
-    const merged = [...files, ...accepted].filter((file, index, all) =>
+    const sizeSafe = pdfs.filter((file) => file.size > 0 && file.size <= PDF_STUDIO_LIMITS.maxFileBytes);
+    const merged = [...files, ...sizeSafe].filter((file, index, all) =>
       all.findIndex((candidate) =>
         candidate.name === file.name && candidate.size === file.size && candidate.lastModified === file.lastModified,
       ) === index,
     );
-    if (merged.reduce((sum, file) => sum + file.size, 0) > 100 * 1024 * 1024) {
+    if (pdfs.length !== incoming.length) setError("Non-PDF files were skipped.");
+    else if (sizeSafe.length !== pdfs.length) setError("Each PDF must be between 1 byte and 50 MB.");
+    else setError("");
+    if (merged.length > 20) {
+      setError("Keep up to 20 PDFs in the workspace. Remove a file before adding more.");
+      return;
+    }
+    if (merged.reduce((sum, file) => sum + file.size, 0) > PDF_STUDIO_LIMITS.maxCombinedBytes) {
       setError("The PDF queue is limited to 100 MB in total.");
       return;
     }
@@ -300,8 +304,12 @@ export default function PdfStudioPage() {
       </div>
       {files.length > 0 && <div className="studio-file-list">
         {files.map((file, index) => <div className="studio-file-row" key={file.name + file.lastModified + index}>
-          <span><strong>{index + 1}.</strong> {file.name} <small>{formatBytes(file.size)}</small></span>
-          <button type="button" className="text-button" disabled={busy} onClick={() => setFiles((current) => current.filter((_, itemIndex) => itemIndex !== index))}>Remove</button>
+          <span><strong>{index + 1}.</strong> {file.name} <small>{formatBytes(file.size)}{index === 0 ? " · Active PDF" : ""}</small></span>
+          <div className="studio-file-actions">
+            <button type="button" className="text-button" aria-label={"Move " + file.name + " up"} disabled={busy || index === 0} onClick={() => setFiles((current) => { const next = [...current]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next; })}>Move up</button>
+            <button type="button" className="text-button" aria-label={"Move " + file.name + " down"} disabled={busy || index === files.length - 1} onClick={() => setFiles((current) => { const next = [...current]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; return next; })}>Move down</button>
+            <button type="button" className="text-button" disabled={busy} onClick={() => setFiles((current) => current.filter((_, itemIndex) => itemIndex !== index))}>Remove</button>
+          </div>
         </div>)}
         <div className="file-meta">{files.length} PDF file(s) · {formatBytes(totalSize)} total · {files.length === 1 ? pageCount === null ? "Checking pages…" : pageCount + " pages" : "Ready for merge"}</div>
       </div>}
@@ -522,7 +530,7 @@ export default function PdfStudioPage() {
       .studio-button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:11px 20px;border-radius:999px;background:var(--teal);color:#081522;font-weight:800;border:0;cursor:pointer;margin-top:10px}
       .studio-button:disabled{opacity:.5;cursor:not-allowed}.studio-button.secondary{background:#ffffff12;color:#fff;border:1px solid #ffffff30}
       .studio-file-list{max-width:760px;margin:20px auto 0;text-align:left}
-      .studio-file-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #ffffff16;font-size:13px;overflow-wrap:anywhere}
+      .studio-file-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #ffffff16;font-size:13px;overflow-wrap:anywhere}\n      .studio-file-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}\n      .studio-file-actions button:disabled{opacity:.35;cursor:not-allowed}
       .studio-file-row small{display:block;color:var(--muted);margin-top:3px}.file-meta{font-size:12px;color:var(--muted);margin-top:12px}
       .studio-section-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
       .studio-preview iframe{width:100%;height:70vh;border:0;border-radius:12px;background:#fff}
@@ -558,7 +566,7 @@ export default function PdfStudioPage() {
       .studio-footer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #ffffff1b;padding-top:24px;color:var(--muted);font-size:13px}
       .text-button{border:0;background:transparent;color:var(--teal);font:inherit;text-decoration:underline;cursor:pointer}
       @media(max-width:760px){.studio{width:calc(100% - 28px)}.studio-top{height:auto;min-height:68px;flex-wrap:wrap;gap:12px;padding:14px 0}.studio-top nav{width:100%;justify-content:space-between;gap:8px;font-size:13px}.studio-hero{padding:42px 0 20px}.studio-upload,.studio-workspace,.studio-preview{padding:18px}.tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tool-card{padding:15px}.tool-card p{min-height:90px}.studio-preview iframe{height:60vh}}
-      @media(max-width:420px){.tool-grid{grid-template-columns:1fr}.tool-card p{min-height:0}.studio-footer{flex-direction:column}.studio-file-row{align-items:flex-start}}
+      @media(max-width:420px){.studio-footer{flex-direction:column}.studio-file-row{align-items:flex-start;flex-direction:column}.studio-file-actions{justify-content:flex-start}}
       @media(prefers-reduced-motion:reduce){.studio-spinner{animation:none}}
     `}</style>
   </main>;
