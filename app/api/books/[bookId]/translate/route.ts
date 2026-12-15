@@ -231,6 +231,12 @@ export async function POST(request: Request, context: RouteContext) {
       .replace(/ *\n */g, "\n")
       .trim();
 
+    const quota = await supabase.rpc("consume_translation_quota", { p_pages: 1 });
+    if (quota.error) return Response.json({ error: "Could not check the daily translation limit." }, { status: 503 });
+    if (quota.data !== true) {
+      return Response.json({ error: "Daily translation allowance reached. The current limit is 10 new pages per account per day." }, { status: 429 });
+    }
+
     let translatedText: string | null = null;
     if (!sourceText || sourceText.replace(/\s/g, "").length < 12) {
       try {
@@ -244,12 +250,6 @@ export async function POST(request: Request, context: RouteContext) {
           pageNumber,
         }, { status: 422 });
       }
-    }
-
-    const quota = await supabase.rpc("consume_translation_quota", { p_pages: 1 });
-    if (quota.error) return Response.json({ error: "Could not check the daily translation limit." }, { status: 503 });
-    if (quota.data !== true) {
-      return Response.json({ error: "Daily translation allowance reached. The current limit is 10 new pages per account per day." }, { status: 429 });
     }
 
     if (!translatedText) {
