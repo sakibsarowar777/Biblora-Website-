@@ -5,3 +5,8 @@ out
 .env.local
 .vercel
 *.tsbuildinfo
+
+# Local translation engine secrets and Python artifacts
+translation-engine/.env
+translation-engine/__pycache__/
+translation-engine/.pytest_cache/
