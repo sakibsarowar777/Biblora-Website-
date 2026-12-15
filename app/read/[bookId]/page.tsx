@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { translationLanguageOptions, type LanguageCode } from "@/lib/i18n/languages";
+import { normalizeLanguageCode, translationLanguageOptions, type LanguageCode } from "@/lib/i18n/languages";
 import { useLanguage } from "@/components/language-provider";
 
 type Book = {
@@ -177,7 +177,7 @@ export default function ReaderPage() {
       });
       const data = await response.json();
       if (!response.ok) {
-        const text = data.code === "TRANSLATION_PROVIDER_NOT_CONFIGURED" ? t.keyMissing
+        const text = data.code === "TRANSLATION_ENGINE_NOT_CONFIGURED" ? t.keyMissing
           : data.code === "TRANSLATION_NOT_AUTHORIZED" ? t.rights
           : data.error || "Translation failed.";
         throw new Error(text);
@@ -244,7 +244,7 @@ export default function ReaderPage() {
           <input id="reader-page-number" type="number" min={1} max={totalPages ?? undefined} inputMode="numeric" value={pageInput} disabled={busy} onChange={(event) => setPageInput(event.target.value)} />
           <button className="btn" type="button" disabled={busy} onClick={jumpToPage}>{t.jump}</button>
         </div>
-        <button className="btn primary" disabled={busy || targetLanguage === book.language_code.split("-")[0].toLowerCase()} onClick={loadTranslation}>{busy ? t.translating : t.translate}</button>
+        <button className="btn primary" disabled={busy || normalizeLanguageCode(targetLanguage) === normalizeLanguageCode(book.language_code)} onClick={loadTranslation}>{busy ? t.translating : t.translate}</button>
       </div>
       {!translatedPage && <p className="reader-status">{t.note}</p>}
       {error && <p className="reader-error" role="alert">{error}</p>}
