@@ -137,3 +137,20 @@ async def translate_pdf_page(
         image_data = base64.b64encode(pixmap.tobytes("png")).decode("ascii")
     finally:
         document.close()
+
+    source = source_language or "the detected source language"
+    prompt = (
+        f"Read this scanned PDF page. Extract all visible text from {source} and translate it into {target_language}. "
+        "Preserve reading order, headings, paragraphs, table rows, numbers, names, citations and equations. "
+        "Do not summarize or omit visible text. Return only valid JSON with exactly two string fields: "
+        '{"source_text":"complete extracted original text","translated_text":"complete translation"}. '
+        "Do not add Markdown fences or commentary."
+    )
+    output = await ask_model([{
+        "role": "user",
+        "content": [
+            {"type": "text", "text": prompt},
+            {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{image_data}"}},
+        ],
+    }], 4096)
+    return {**parse_result(output), "page_number": page_number, "model": MODEL_NAME, "engine": "biblora-local-vision"}
