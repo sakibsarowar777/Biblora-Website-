@@ -46,6 +46,7 @@ export default function Home() {
   const [totalBooks, setTotalBooks] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
   const t = copy[language as InterfaceLanguageCode] ?? copy.en;
   const supabase = useMemo(() => createClient(), []);
   const pageSize = 24;
@@ -55,11 +56,10 @@ export default function Home() {
     supabase.from("categories").select("id,slug,name,icon,sort_order").order("sort_order")
       .then(({ data, error }) => {
         if (!active) return;
-        if (error) setLoadError(language === "bn" ? "বিভাগ লোড করা যায়নি। আবার চেষ্টা করুন।" : "Categories could not be loaded. Please retry.");
-        else setCategories((data ?? []) as Category[]);
+        if (!error) setCategories((data ?? []) as Category[]);
       });
     return () => { active = false; };
-  }, [supabase, language]);
+  }, [supabase]);
 
   useEffect(() => {
     let active = true;
@@ -96,7 +96,7 @@ export default function Home() {
     }, query.trim() ? 250 : 0);
 
     return () => { active = false; window.clearTimeout(timer); };
-  }, [supabase, selected, languageFilter, sortBy, page, query, language]);
+  }, [supabase, selected, languageFilter, sortBy, page, query, language, reloadKey]);
 
   const visible = books;
   const catalogueText = language === "bn"
@@ -121,8 +121,8 @@ export default function Home() {
       <p className="locale-note">{t.languageNote}</p>
     </section>
     <section className="section" id="categories"><h2>{t.categories}</h2><div className="grid">
-      <button className={"tile" + (selected === "all" ? " selected" : "")} onClick={() => setSelected("all")}><small>✦</small><h3>{t.all}</h3></button>
-      {categories.map((category) => <button className={"tile" + (selected === category.id ? " selected" : "")} key={category.id} onClick={() => setSelected(category.id)}><small>{category.icon || "✧"}</small><h3>{category.name?.[language] || category.name?.en || category.slug}</h3></button>)}
+      <button className={"tile" + (selected === "all" ? " selected" : "")} onClick={() => { setSelected("all"); setPage(0); }}><small>✦</small><h3>{t.all}</h3></button>
+      {categories.map((category) => <button className={"tile" + (selected === category.id ? " selected" : "")} key={category.id} onClick={() => { setSelected(category.id); setPage(0); }}><small>{category.icon || "✧"}</small><h3>{category.name?.[language] || category.name?.en || category.slug}</h3></button>)}
     </div></section>
     <section className="section" id="discover"><div className="eyebrow">{t.collection}</div><h2>{t.explore}</h2><p className="muted">{t.sub}</p>
       <div style={{display:"flex",gap:12,flexWrap:"wrap",alignItems:"center",margin:"18px 0"}}>
@@ -139,7 +139,7 @@ export default function Home() {
         </label>
         <span className="muted" style={{alignSelf:"end",fontSize:13}}>{totalBooks} {catalogueText.results}</span>
       </div>
-      {loading ? <p className="muted">Loading…</p> : loadError ? <div role="alert" className="muted"><p>{loadError}</p><button className="btn primary" onClick={() => setPage((current) => current)}>{catalogueText.retry}</button></div> : <div className="books">{visible.map((book) => <article className="book" key={book.id}>
+      {loading ? <p className="muted">Loading…</p> : loadError ? <div role="alert" className="muted"><p>{loadError}</p><button className="btn primary" onClick={() => setReloadKey((current) => current + 1)}>{catalogueText.retry}</button></div> : <div className="books">{visible.map((book) => <article className="book" key={book.id}>
         <small>{book.language_code.toUpperCase()}</small><h3>{book.title}</h3><p className="muted">{book.author_name || "Unknown author"}</p>
         {book.allow_translation && <p className="translation-chip">{t.translating}</p>}
         <Link className="btn primary book-read" href={"/read/" + book.id}>{t.read}</Link>
