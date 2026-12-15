@@ -379,3 +379,48 @@ export async function updatePdfMetadata(
   document.setCreator("Biblora PDF Studio");
   return saveDocument(document);
 }
+
+
+/** Duplicate selected pages in their entered order. */
+export async function duplicatePages(file: File, selection: string): Promise<PdfResult> {
+  const source = await loadPdf(file);
+  const indices = parsePageSelection(selection, source.getPageCount());
+  if (!indices.length) throw new Error("Select at least one page to duplicate.");
+  if (source.getPageCount() + indices.length > PDF_STUDIO_LIMITS.maxPages) {
+    throw new Error("Duplicating these pages would exceed the 500-page limit.");
+  }
+  const output = await PDFDocument.create();
+  const sequence = [...source.getPageIndices(), ...indices];
+  const pages = await output.copyPages(source, sequence);
+  pages.forEach((page) => output.addPage(page));
+  output.setTitle(safeName(file.name) + " - duplicated pages");
+  output.setCreator("Biblora PDF Studio");
+  return saveDocument(output);
+}
+
+/** Crop selected pages inward by margins measured in PDF points (72 points = 1 inch). */
+export async function cropPages(
+  file: File,
+  selection: string,
+  margins: { top: number; right: number; bottom: number; left: number },
+): Promise<PdfResult> {
+  const document = await loadPdf(file);
+  const indices = new Set(parsePageSelection(selection, document.getPageCount()));
+  for (const [name, value] of Object.entries(margins)) {
+    if (!Number.isFinite(value) || value < 0 || value > 2000) {
+      throw new Error("Crop margins must be between 0 and 2000 points.");
+    }
+  }
+  document.getPages().forEach((page, index) => {
+    if (!indices.has(index)) return;
+    const { width, height } = page.getSize();
+    const nextWidth = width - margins.left - margins.right;
+    const nextHeight = height - margins.top - margins.bottom;
+    if (nextWidth < 36 || nextHeight < 36) {
+      throw new Error("Crop margins leave too little printable area on page " + (index + 1) + ".");
+    }
+    page.setCropBox(margins.left, margins.bottom, nextWidth, nextHeight);
+  });
+  document.setCreator("Biblora PDF Studio");
+  return saveDocument(document);
+}
