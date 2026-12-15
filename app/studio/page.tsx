@@ -32,22 +32,34 @@ import {
 
 type ToolTab = "pages" | "duplicate" | "crop" | "reverse" | "forms" | "stamp" | "annotation" | "rotate" | "merge" | "edit" | "number" | "highlight" | "metadata" | "create" | "optimize";
 
-const tabs: { id: ToolTab; label: string }[] = [
-  { id: "pages", label: "Split & organize" },
-  { id: "duplicate", label: "Duplicate pages" },
-  { id: "crop", label: "Crop pages" },
-  { id: "reverse", label: "Reverse pages" },
-  { id: "forms", label: "PDF forms" },
-  { id: "stamp", label: "Image / signature stamp" },
-  { id: "annotation", label: "Text & shapes" },
-  { id: "rotate", label: "Rotate" },
-  { id: "merge", label: "Merge" },
-  { id: "edit", label: "Text & watermark" },
-  { id: "number", label: "Page numbers" },
-  { id: "highlight", label: "Highlight" },
-  { id: "metadata", label: "Document info" },
-  { id: "create", label: "Create PDF" },
-  { id: "optimize", label: "Optimize" },
+type ToolGroup = "pages" | "annotate" | "forms" | "document" | "create";
+
+const toolGroups: { id: ToolGroup; label: string; tools: { id: ToolTab; label: string }[] }[] = [
+  { id: "pages", label: "Pages & files", tools: [
+    { id: "pages", label: "Extract / delete / reorder" },
+    { id: "merge", label: "Merge PDFs" },
+    { id: "duplicate", label: "Duplicate pages" },
+    { id: "crop", label: "Crop pages" },
+    { id: "rotate", label: "Rotate pages" },
+    { id: "reverse", label: "Reverse order" },
+  ]},
+  { id: "annotate", label: "Annotate & mark", tools: [
+    { id: "edit", label: "Text & watermark" },
+    { id: "annotation", label: "Text boxes & shapes" },
+    { id: "highlight", label: "Highlight band" },
+    { id: "stamp", label: "Image / signature stamp" },
+  ]},
+  { id: "forms", label: "Forms", tools: [
+    { id: "forms", label: "Inspect, fill & flatten" },
+  ]},
+  { id: "document", label: "Document settings", tools: [
+    { id: "number", label: "Page numbering" },
+    { id: "metadata", label: "Metadata" },
+    { id: "optimize", label: "Optimize structure" },
+  ]},
+  { id: "create", label: "Create PDF", tools: [
+    { id: "create", label: "Images / text to PDF" },
+  ]},
 ];
 
 function formatBytes(bytes: number) {
@@ -65,6 +77,7 @@ function toSafeFile(bytes: Uint8Array, name: string) {
 export default function PdfStudioPage() {
   const [files, setFiles] = useState<File[]>([]);
   const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [activeGroup, setActiveGroup] = useState<ToolGroup>("pages");
   const [tab, setTab] = useState<ToolTab>("pages");
   const [pageRange, setPageRange] = useState("all");
   const [pageOrder, setPageOrder] = useState("");
@@ -305,8 +318,11 @@ export default function PdfStudioPage() {
     <section className="studio-workspace">
       <div className="studio-kicker">PDF OPERATIONS</div>
       <h2>Choose what you want to do</h2>
-      <div className="studio-tabs" role="tablist" aria-label="PDF tools">
-        {tabs.map((item) => <button type="button" role="tab" aria-selected={tab === item.id} className={tab === item.id ? "studio-tab selected" : "studio-tab"} key={item.id} onClick={() => { setTab(item.id); setError(""); setMessage(""); }}>{item.label}</button>)}
+      <div className="studio-groups" role="tablist" aria-label="PDF tool categories">
+        {toolGroups.map((group) => <button type="button" role="tab" aria-selected={activeGroup === group.id} className={activeGroup === group.id ? "studio-group selected" : "studio-group"} key={group.id} onClick={() => { setActiveGroup(group.id); setTab(group.tools[0].id); setError(""); setMessage(""); }}>{group.label}</button>)}
+      </div>
+      <div className="studio-tabs" role="group" aria-label="Tools in selected category">
+        {toolGroups.find((group) => group.id === activeGroup)?.tools.map((item) => <button type="button" aria-pressed={tab === item.id} className={tab === item.id ? "studio-tab selected" : "studio-tab"} key={item.id} onClick={() => { setTab(item.id); setError(""); setMessage(""); }}>{item.label}</button>)}
       </div>
 
       {tab === "pages" && <div className="studio-tool-panel">
@@ -326,23 +342,7 @@ export default function PdfStudioPage() {
         <button className="studio-button secondary" type="button" disabled={!activeFile || busy} onClick={() => runPdfOperation("Page reordering", "reordered", () => reorderPages(activeFile!, pageOrder))}>Apply page order</button>
       </div>}
 
-      {tab === "duplicate" && <div className="studio-tool-panel">
-        <h3>Duplicate selected pages</h3><p>Keep the original pages and append copies of the selected pages in the order entered.</p>
-        <label className="studio-field">Pages to duplicate<input value={pageRange} onChange={(event) => setPageRange(event.target.value)} placeholder="1, 3-5" disabled={!activeFile || busy} /></label>
-        <button className="studio-button" type="button" disabled={!activeFile || busy} onClick={() => runPdfOperation("Page duplication", "duplicated", () => duplicatePages(activeFile!, pageRange))}>Duplicate selected pages</button>
-      </div>}
 
-      {tab === "crop" && <div className="studio-tool-panel">
-        <h3>Crop page margins</h3><p>Set the visible crop box for selected pages. Measurements use PDF points (72 pt = 1 inch); original page content is not erased.</p>
-        <label className="studio-field">Pages<input value={pageRange} onChange={(event) => setPageRange(event.target.value)} placeholder="all or 1, 3-5" disabled={!activeFile || busy} /></label>
-        <div className="studio-action-row">
-          <label className="studio-field">Top (pt)<input type="number" min="0" max="2000" value={cropTop} onChange={(event) => setCropTop(event.target.value)} disabled={!activeFile || busy} /></label>
-          <label className="studio-field">Right (pt)<input type="number" min="0" max="2000" value={cropRight} onChange={(event) => setCropRight(event.target.value)} disabled={!activeFile || busy} /></label>
-          <label className="studio-field">Bottom (pt)<input type="number" min="0" max="2000" value={cropBottom} onChange={(event) => setCropBottom(event.target.value)} disabled={!activeFile || busy} /></label>
-          <label className="studio-field">Left (pt)<input type="number" min="0" max="2000" value={cropLeft} onChange={(event) => setCropLeft(event.target.value)} disabled={!activeFile || busy} /></label>
-        </div>
-        <button className="studio-button" type="button" disabled={!activeFile || busy || [cropTop,cropRight,cropBottom,cropLeft].some((value) => !/^\d+(\.\d+)?$/.test(value))} onClick={() => runPdfOperation("Page crop", "cropped", () => cropPages(activeFile!, pageRange, {top:Number(cropTop),right:Number(cropRight),bottom:Number(cropBottom),left:Number(cropLeft)}))}>Apply crop box</button>
-      </div>}
 
       {tab === "duplicate" && <div className="studio-tool-panel">
         <h3>Duplicate selected pages</h3><p>Keep the original pages and append copies of the selected pages in the same order.</p>
@@ -502,20 +502,6 @@ export default function PdfStudioPage() {
       {message && <p className="studio-success" role="status">{message}</p>}
     </section>
 
-    <section className="studio-tools">
-      <div className="studio-kicker">FEATURE STATUS</div><h2>What is ready today</h2>
-      <div className="tool-grid">
-        <article className="tool-card"><div className="tool-icon">▤</div><h3>Merge & split</h3><p>Combine PDFs or export a selected page range.</p><small className="ready">Available locally</small></article>
-        <article className="tool-card"><div className="tool-icon">◫</div><h3>Organize & rotate</h3><p>Delete pages, reorder the full document or rotate selected pages.</p><small className="ready">Available locally</small></article>
-        <article className="tool-card"><div className="tool-icon">✎</div><h3>Text & watermark</h3><p>Overlay short notes and watermark text on chosen pages.</p><small className="ready">Available locally</small></article>
-        <article className="tool-card"><div className="tool-icon">№</div><h3>Page numbering & metadata</h3><p>Number every page and update title, author, subject and keywords.</p><small className="ready">Available locally</small></article><article className="tool-card"><div className="tool-icon">＋</div><h3>Create PDF</h3><p>Create PDFs from JPG/PNG images or Latin/Western text.</p><small className="ready">Available locally</small></article>
-        <article className="tool-card"><div className="tool-icon">⇩</div><h3>Structure optimize</h3><p>Re-save using PDF object streams; image recompression is not included.</p><small className="ready">Available locally</small></article>
-        <article className="tool-card"><div className="tool-icon">✧</div><h3>Highlight overlay</h3><p>Add transparent review bands to selected pages.</p><small className="ready">Available locally</small></article><article className="tool-card"><div className="tool-icon">文</div><h3>AI translation</h3><p>Page-by-page translation after the separate engine is connected.</p><small>Engine connection pending</small></article>
-        <article className="tool-card"><div className="tool-icon">⌕</div><h3>OCR</h3><p>Recognize text in scanned pages with a validated OCR pipeline.</p><small>In development</small></article>
-        <article className="tool-card"><div className="tool-icon">⇄</div><h3>PDF to images / text</h3><p>Page rendering and searchable text export need a dedicated export pipeline.</p><small>In development</small></article>
-      </div>
-    </section>
-
     <footer className="studio-footer"><Link href="/">← Back to Biblora Library</Link><span>One World. Endless Books.</span></footer>
 
     <style jsx>{`
@@ -540,7 +526,11 @@ export default function PdfStudioPage() {
       .studio-file-row small{display:block;color:var(--muted);margin-top:3px}.file-meta{font-size:12px;color:var(--muted);margin-top:12px}
       .studio-section-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
       .studio-preview iframe{width:100%;height:70vh;border:0;border-radius:12px;background:#fff}
-      .studio-tabs{display:flex;gap:8px;overflow-x:auto;padding:6px 0 14px;margin-top:18px}
+      .studio-groups{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;padding:6px 0 2px}
+      .studio-group{min-height:44px;padding:10px 16px;border:1px solid #ffffff28;border-radius:10px;background:#ffffff08;color:#d6d8e7;font:inherit;cursor:pointer}
+      .studio-group.selected{background:#80e7d71c;border-color:var(--teal);color:var(--teal)}
+      .studio-tabs{display:flex;gap:8px;overflow-x:auto;padding:8px 0 14px;margin-top:4px;border-bottom:1px solid #ffffff16}
+      .studio-group:focus-visible,.studio-tab:focus-visible,.studio-button:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
       .studio-tab{flex:0 0 auto;min-height:42px;padding:9px 14px;border-radius:999px;border:1px solid #ffffff28;background:#ffffff08;color:#d6d8e7;font:inherit;cursor:pointer}
       .studio-tab.selected{background:#80e7d71c;border-color:var(--teal);color:var(--teal)}
       .studio-tool-panel{padding:20px;background:#090d1f;border:1px solid #ffffff16;border-radius:15px}
