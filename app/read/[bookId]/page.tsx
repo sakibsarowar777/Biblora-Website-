@@ -47,7 +47,7 @@ export default function ReaderPage() {
   const [loading, setLoading] = useState(true);
   const [pageNumber, setPageNumber] = useState(1);
   const [pdfZoom, setPdfZoom] = useState("page-width");
-  const pdfViewerRef = useRef<HTMLElement | null>(null);
+  const pdfViewerRef = useRef<HTMLDivElement | null>(null);
   const [pageInput, setPageInput] = useState("1");
   const [totalPages, setTotalPages] = useState<number | null>(null);
   const [targetLanguage, setTargetLanguage] = useState<LanguageCode>(language);
@@ -246,7 +246,7 @@ export default function ReaderPage() {
           </label>
           <a className="btn" href={"/api/books/" + book.id + "/pdf"} download>Download</a>
           <a className="btn" href={"/api/books/" + book.id + "/pdf#page=" + pageNumber + "&zoom=" + pdfZoom} target="_blank" rel="noreferrer">Open PDF</a>
-          <button className="btn" type="button" onClick={() => { void pdfViewerRef.current?.requestFullscreen?.().catch(() => setError("Fullscreen is not available in this browser.")); }}>Fullscreen</button>
+          <button className="btn" type="button" onClick={() => { const stage = pdfViewerRef.current; if (stage?.requestFullscreen) void stage.requestFullscreen().catch(() => setError("Fullscreen is not available in this browser.")); else setError("Fullscreen is not available in this browser."); }}>Fullscreen</button>
         </div>
       </div>
       <div ref={pdfViewerRef} className="reader-pdf-stage">
