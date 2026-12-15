@@ -111,3 +111,29 @@ def parse_result(output: str) -> dict[str, str]:
         return {"source_text": source.strip(), "translated_text": translated.strip()}
     except (json.JSONDecodeError, ValueError, KeyError, TypeError) as exc:
         raise HTTPException(status_code=502, detail="Visual scanner could not extract a complete page.") from exc
+
+@app.post("/v1/translate-pdf-page", dependencies=[Depends(require_engine_key)])
+async def translate_pdf_page(
+    file: UploadFile = File(...),
+    page_number: int = Form(..., ge=1),
+    target_language: str = Form(..., min_length=2, max_length=80),
+    source_language: str | None = Form(default=None, max_length=80),
+) -> dict[str, Any]:
+    if file.content_type not in {"application/pdf", "application/octet-stream"}:
+        raise HTTPException(status_code=415, detail="Only PDF files are accepted.")
+    pdf_bytes = await file.read(MAX_PDF_BYTES + 1)
+    if not pdf_bytes or len(pdf_bytes) > MAX_PDF_BYTES:
+        raise HTTPException(status_code=413, detail="PDF is empty or exceeds the 50 MB limit.")
+    try:
+        document = fitz.open(stream=pdf_bytes, filetype="pdf")
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail="The PDF could not be opened.") from exc
+    try:
+        if page_number > document.page_count:
+            raise HTTPException(status_code=400, detail="Page is beyond the end of the PDF.")
+        page = document.load_page(page_number - 1)
+        scale = min(2.0, 4096 / max(page.rect.width, page.rect.height))
+        pixmap = page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
+        image_data = base64.b64encode(pixmap.tobytes("png")).decode("ascii")
+    finally:
+        document.close()
