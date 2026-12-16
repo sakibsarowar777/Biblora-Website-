@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { translationLanguageOptions } from "@/lib/i18n/languages";
 
 type BookStatus = "pending" | "approved" | "rejected" | "removed";
 type RightsType = "public_domain" | "creative_commons" | "authorized" | "original_work";
@@ -230,6 +231,9 @@ export default function AdminDashboard({ userId }: Props) {
       const country = editCountry.trim().toUpperCase();
       if (cleanTitle.length < 2 || cleanTitle.length > 180) throw new Error("Title must be between 2 and 180 characters.");
       if (editDescription.length > 5000) throw new Error("Description must be 5,000 characters or fewer.");
+      if (!translationLanguageOptions.some((item) => item.code === editLanguage.trim())) {
+        throw new Error("Choose a language from Biblora's supported language list.");
+      }
       if (editAuthor.trim().length > 160 || editPublisher.trim().length > 160) throw new Error("Author and publisher names must be 160 characters or fewer.");
       if (country && !/^[A-Z]{2}$/.test(country)) throw new Error("Country must be a two-letter ISO code.");
       if (editIsbn.trim().length > 32) throw new Error("ISBN must be 32 characters or fewer.");
@@ -290,6 +294,9 @@ export default function AdminDashboard({ userId }: Props) {
       const country = editCountry.trim().toUpperCase();
       if (cleanTitle.length < 2 || cleanTitle.length > 180) throw new Error("Correct the book title before approval.");
       if (declaration.length < 40) throw new Error("The rights declaration is incomplete.");
+      if (!translationLanguageOptions.some((item) => item.code === editLanguage.trim())) {
+        throw new Error("Choose a language from Biblora's supported language list.");
+      }
       if (editRightsType !== "original_work" && !isHttpUrl(editEvidence)) throw new Error("Review and add a valid rights evidence URL before approval.");
       if (country && !/^[A-Z]{2}$/.test(country)) throw new Error("Country must be a two-letter ISO code.");
 
@@ -544,7 +551,10 @@ export default function AdminDashboard({ userId }: Props) {
                 <div className="admin-edit-grid">
                   <label>Author<input value={editAuthor} maxLength={160} onChange={(event) => setEditAuthor(event.target.value)} disabled={busy} /></label>
                   <label>Publisher<input value={editPublisher} maxLength={160} onChange={(event) => setEditPublisher(event.target.value)} disabled={busy} /></label>
-                  <label>Language code<input value={editLanguage} maxLength={20} onChange={(event) => setEditLanguage(event.target.value)} disabled={busy} /></label>
+                  <label>Book language<select value={editLanguage} onChange={(event) => setEditLanguage(event.target.value)} disabled={busy}>
+                    {translationLanguageOptions.map((language) => <option key={language.code} value={language.code}>{language.nativeName} — {language.label}</option>)}
+                    {!translationLanguageOptions.some((language) => language.code === editLanguage) && <option value={editLanguage}>Existing code: {editLanguage}</option>}
+                  </select></label>
                   <label>Country code<input value={editCountry} maxLength={2} onChange={(event) => setEditCountry(event.target.value.toUpperCase())} disabled={busy} /></label>
                   <label>Category<select value={editCategory} onChange={(event) => setEditCategory(event.target.value)} disabled={busy}><option value="">No category</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name?.en || category.name?.bn || category.slug}</option>)}</select></label>
                   <label>ISBN<input value={editIsbn} maxLength={32} onChange={(event) => setEditIsbn(event.target.value)} disabled={busy} /></label>
