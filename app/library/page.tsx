@@ -171,6 +171,7 @@ export default function PersonalLibraryPage() {
         <p className="reader-status">{t.account}: <strong>{email}</strong></p>
       </div>
       <div className="personal-library-actions">
+        <Link className="btn primary" href="/submit">Share a book</Link>
         <Link className="btn" href="/account">{t.settings}</Link><Link className="btn" href="/account/password">{t.password}</Link>
         <button className="btn" type="button" disabled={signingOut} onClick={signOut}>{signingOut ? t.signingOut : t.signOut}</button>
       </div>
