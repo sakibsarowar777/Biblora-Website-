@@ -108,14 +108,14 @@ export default function PdfCanvasPreview({ file, onDocumentLoaded }: Props) {
   }, [file]);
 
   useEffect(() => {
-    const document = pdfDocument;
-    if (!document || !canvasRef.current) return;
+    const currentDocument = pdfDocument;
+    if (currentDocument === null || !canvasRef.current) return;
     let cancelled = false;
     let renderTask: { promise: Promise<void>; cancel: () => void } | null = null;
 
-    async function renderPage() {
+    async function renderPage(documentToRender: PdfDocument) {
       try {
-        const page = await document.getPage(pageNumber);
+        const page = await documentToRender.getPage(pageNumber);
         if (cancelled || !canvasRef.current) return;
         const baseViewport = page.getViewport({ scale: 1 });
         const availableWidth = Math.max(280, (containerRef.current?.clientWidth ?? 860) - 24);
@@ -139,7 +139,7 @@ export default function PdfCanvasPreview({ file, onDocumentLoaded }: Props) {
       }
     }
 
-    void renderPage();
+    void renderPage(currentDocument);
     return () => {
       cancelled = true;
       try { renderTask?.cancel(); } catch { /* A finished render needs no cancellation. */ }
