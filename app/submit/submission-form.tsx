@@ -46,8 +46,10 @@ async function inspectPdf(file: File) {
   if (!file || file.size <= 0) throw new Error("Choose a non-empty PDF file.");
   if (file.size > MAX_PDF_BYTES) throw new Error("The PDF exceeds the 50 MB upload limit.");
   const bytes = await file.arrayBuffer();
-  const header = new Uint8Array(bytes.slice(0, 5));
-  if (String.fromCharCode(...header) !== "%PDF-") throw new Error("This file does not have a valid PDF header.");
+  const headerWindow = new Uint8Array(bytes.slice(0, Math.min(1024, bytes.byteLength)));
+  if (!String.fromCharCode(...headerWindow).includes("%PDF-")) {
+    throw new Error("This file does not have a valid PDF header.");
+  }
 
   let document: PDFDocument;
   try {
