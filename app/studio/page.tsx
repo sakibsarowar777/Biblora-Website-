@@ -77,6 +77,7 @@ function toSafeFile(bytes: Uint8Array, name: string) {
 
 export default function PdfStudioPage() {
   const [files, setFiles] = useState<File[]>([]);
+  const [dragActive, setDragActive] = useState(false);
   const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [activeGroup, setActiveGroup] = useState<ToolGroup>("pages");
   const [tab, setTab] = useState<ToolTab>("pages");
@@ -154,9 +155,7 @@ export default function PdfStudioPage() {
     if (pageCount) setPageOrder(Array.from({ length: pageCount }, (_, index) => index + 1).join(", "));
   }, [pageCount]);
 
-  function addPdfFiles(event: ChangeEvent<HTMLInputElement>) {
-    const incoming = Array.from(event.target.files ?? []);
-    event.target.value = "";
+  function addPdfFileList(incoming: File[]) {
     if (!incoming.length) return;
     const pdfs = incoming.filter((file) =>
       file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"),
@@ -180,6 +179,18 @@ export default function PdfStudioPage() {
     }
     setFiles(merged);
     setMessage("");
+  }
+
+  function addPdfFiles(event: ChangeEvent<HTMLInputElement>) {
+    const incoming = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    addPdfFileList(incoming);
+  }
+
+  function handlePdfDrop(event: React.DragEvent<HTMLElement>) {
+    event.preventDefault();
+    setDragActive(false);
+    addPdfFileList(Array.from(event.dataTransfer.files ?? []));
   }
 
   function addImageFiles(event: ChangeEvent<HTMLInputElement>) {
@@ -293,10 +304,19 @@ export default function PdfStudioPage() {
       <div className="studio-privacy">🔒 Local processing: selected PDF and image files stay in this browser. They are not uploaded to Biblora or published to the library.</div>
     </section>
 
-    <section className="studio-upload">
+    <section
+      className={dragActive ? "studio-upload drag-active" : "studio-upload"}
+      onDragEnter={(event) => { event.preventDefault(); setDragActive(true); }}
+      onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; setDragActive(true); }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragActive(false);
+      }}
+      onDrop={handlePdfDrop}
+    >
       <div className="upload-symbol">↑</div>
       <h2>{activeFile ? "Your PDF workspace is ready" : "Start with your PDF files"}</h2>
       <p>{activeFile ? activeFile.name : "Choose one PDF to edit, or multiple PDFs to merge."}</p>
+      <p className="studio-drop-hint">{dragActive ? "Drop your PDF files here" : "Drag & drop PDF files here, or choose files below. On mobile, tap Choose PDF files."}</p>
       <div className="studio-upload-actions">
         <label className="studio-button" htmlFor="studio-files">{files.length ? "Add / replace PDF files" : "Choose PDF files"}</label>
         <input id="studio-files" type="file" accept="application/pdf,.pdf" multiple onChange={addPdfFiles} />
@@ -522,7 +542,7 @@ export default function PdfStudioPage() {
       .studio-hero p,.studio-tool-panel p,.studio-tools>p{color:var(--muted);line-height:1.7;max-width:760px}
       .studio-privacy{margin-top:20px;padding:14px 16px;background:#102c32;border:1px solid #80e7d744;border-radius:12px;color:#c8f4ed;font-size:13px;line-height:1.6}
       .studio-upload,.studio-workspace,.studio-preview{background:#111a31;border:1px solid #ffffff1b;border-radius:20px;padding:26px;margin:22px 0}
-      .studio-upload{text-align:center;border-style:dashed;padding:34px 20px}.upload-symbol{width:52px;height:52px;border-radius:16px;background:#80e7d71c;color:var(--teal);display:grid;place-items:center;font-size:28px;margin:0 auto 14px}
+      .studio-upload{text-align:center;border-style:dashed;padding:34px 20px;transition:border-color .18s ease,background .18s ease}.studio-upload.drag-active{border-color:var(--teal);background:#80e7d714;box-shadow:0 0 0 3px #80e7d71c}.studio-drop-hint{font-size:12px;color:var(--teal)!important;margin:10px auto 0}.upload-symbol{width:52px;height:52px;border-radius:16px;background:#80e7d71c;color:var(--teal);display:grid;place-items:center;font-size:28px;margin:0 auto 14px}
       .studio-upload h2,.studio-workspace>h2,.studio-tools h2,.studio-preview h2{font:600 26px 'Playfair Display',serif;margin:8px 0}
       .studio-upload p{color:var(--muted);overflow-wrap:anywhere}
       #studio-files{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
