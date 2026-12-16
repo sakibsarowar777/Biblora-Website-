@@ -285,7 +285,7 @@ async function main() {
       const doc = await openResult(result, result.pageCount);
       assert.ok(doc.getPageCount() > 1, "long text should create multiple pages");
       assert.equal(doc.getTitle(), "Biblora text fixture");
-      const longWordResult = await studio.textToPdf("B".repeat(1800), "Long word fixture");
+      const longWordResult = await studio.textToPdf("B".repeat(6000), "Long word fixture");
       const longWordDoc = await openResult(longWordResult, longWordResult.pageCount);
       assert.ok(longWordDoc.getPageCount() > 1, "a very long unbroken word should wrap across lines and pages");
     });
