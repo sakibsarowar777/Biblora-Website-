@@ -71,6 +71,20 @@ port.onmessage = async (event) => {
 
     if (job.action === "unlock") {
       if (!job.password) throw new Error("Enter the PDF's current user or owner password.");
+      const passwordStatus = qpdf.callMain([
+        "--password=" + job.password,
+        "--requires-password",
+        inputPath,
+      ]);
+      if (passwordStatus === 2) {
+        throw new Error("This PDF is not password-protected, so there is nothing to unlock. It has not been changed.");
+      }
+      if (passwordStatus === 0) {
+        throw new Error("The current password was not accepted. Check it and try again.");
+      }
+      if (passwordStatus !== 3) {
+        throw new Error("Biblora could not validate this PDF password.");
+      }
       runCommand(qpdf, [
         "--password=" + job.password,
         "--decrypt",
