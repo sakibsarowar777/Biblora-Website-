@@ -151,12 +151,19 @@ function PdfFlowPage({
       for (const entry of entries) {
         if (entry.isIntersecting) {
           setInRange(true);
-          onVisible(pageNumber);
+          const bounds = entry.rootBounds;
+          if (bounds) {
+            const activeBandTop = bounds.top + bounds.height * 0.2;
+            const activeBandBottom = bounds.top + bounds.height * 0.72;
+            if (entry.boundingClientRect.bottom > activeBandTop && entry.boundingClientRect.top < activeBandBottom) {
+              onVisible(pageNumber);
+            }
+          }
         } else {
           setInRange(false);
         }
       }
-    }, { root: rootElement, rootMargin: "850px 0px", threshold: 0 });
+    }, { root: rootElement, rootMargin: "650px 0px", threshold: 0 });
     observer.observe(wrapper);
     return () => observer.disconnect();
   }, [rootElement, pageNumber, onVisible]);
@@ -168,6 +175,7 @@ function PdfFlowPage({
     let renderTask: RenderTask | null = null;
 
     async function render() {
+      setRendered(false);
       try {
         const page = await document.getPage(pageNumber);
         if (cancelled || !canvasRef.current) return;
@@ -204,9 +212,12 @@ function PdfFlowPage({
         canvasRef.current.width = 0;
         canvasRef.current.height = 0;
       }
-      setRendered(false);
     };
   }, [document, pageNumber, rootElement, inRange, zoom, rotation, onError]);
+
+  useEffect(() => {
+    if (!inRange) setRendered(false);
+  }, [inRange]);
 
   return (
     <article ref={wrapperRef} className="pdf-flow-page" style={{ aspectRatio: String(aspect) }}>
