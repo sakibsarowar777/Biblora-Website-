@@ -19,18 +19,29 @@ Biblora is a free multilingual book library. This repository contains the Next.j
 
 ## Browser-local PDF Studio
 
-The web PDF Studio uses the pinned `pdf-lib` 1.17.1 package to process selected files in the browser. The current local operations are:
+The web PDF Studio uses the pinned \`pdf-lib\` 1.17.1 package to process selected files in the browser. PDF and image inputs for these tools stay in the current browser; they are not uploaded to Biblora.
 
-- Merge up to 20 PDF files into one document.
-- Extract a selected page range, delete selected pages, or reorder every page.
-- Rotate selected pages by 90°, 180°, or 270°.
-- Add a text note or watermark overlay to selected pages.
-- Create a PDF from JPG/PNG images or from Latin/Western text.
-- Re-save a PDF using object streams for structural optimization.
+Current local operations:
 
-Current local-processing limits: 50 MB per PDF, 100 MB combined inputs, and 500 pages in the output. Files are not uploaded by these local operations.
+- **Pages & files:** merge, extract, delete, reorder, duplicate, crop the visible page box, rotate, and reverse pages.
+- **Annotate & mark:** add text notes, watermarks, positioned text boxes, vector rectangles/ellipses/lines/underlines/strike-throughs, page-wide highlight bands, and JPG/PNG image or signature stamps.
+- **Forms:** inspect supported interactive fields, fill text/checkbox/dropdown/radio fields where the source form exposes them, and flatten fields.
+- **Document settings:** add page numbers, update title/author/subject/keywords metadata, and re-save with PDF object streams.
+- **Create PDF:** convert JPG/PNG images or Latin/Western text into PDF.
 
-**Important limitations:** object-stream optimization does not recompress embedded images or scanned pages, and may not reduce file size. Built-in text fonts are limited to Western/Latin characters. OCR, PDF-to-image/text export, password-protected PDF processing, password protection, true image recompression, precise editing/cropping, signatures, Unicode font embedding, and AI PDF translation are not complete in this release. The translation engine must be separately deployed and connected before translation can be enabled.
+The upload zone accepts drag-and-drop on desktop and the file picker on mobile. The PDF queue allows up to 20 files, 50 MB per PDF and 100 MB combined. Image-to-PDF accepts up to 100 JPG/PNG files and 100 MB combined. Stamp images are limited to 15 MB. Generated outputs are reopened and checked for a valid PDF structure and matching page count before they are exposed as the result.
+
+Run the regression suite with:
+
+\`\`\`sh
+npm run test:pdf-studio
+\`\`\`
+
+The suite creates synthetic PDFs and image fixtures and currently checks 21 operation groups, including page handling, overlays, forms, image/text conversion, queue validation, corrupt input/output handling, and page limits. GitHub Actions runs it after the production build.
+
+**Important limitations:** cropping changes the visible Crop Box and does not securely erase hidden page content. Highlighting adds a page-wide band rather than selecting exact text. Text overlays use built-in Western/Latin fonts; Bengali, Arabic and other complex-script font embedding is not included. The signature tool places an image, not a certificate-backed digital signature. Structural optimization does not recompress scanned pages or photographs and may not reduce file size. Direct editing of original text objects, OCR as a standalone Studio tool, PDF-to-Word/Excel, PDF-to-image/text export, PDF password protection, secure redaction, true image recompression, and AI PDF translation are not complete.
+
+Automated regression tests and a production build pass, but a real-device browser pass (desktop drag-and-drop, mobile file picker, low-memory phones, and a range of customer PDFs) still needs manual verification before claiming universal compatibility.
 
 ## Self-hosted translation engine
 
