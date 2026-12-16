@@ -6,9 +6,9 @@ Repository: https://github.com/sakibsarowar777/Biblora-Website-
 ## Automated results
 
 - GitHub Actions production build: passed.
-- TypeScript validation in \`next build\`: passed.
-- \`npm run test:pdf-studio\`: 21 regression test groups passed.
-- Verified code commit: \`e4635b710150ce6b78cdb0ba27a4c35c4ee631c9\`.
+- TypeScript validation in `next build`: passed.
+- `npm run test:pdf-studio`: 21 regression test groups passed.
+- Verified code commit: `e4635b710150ce6b78cdb0ba27a4c35c4ee631c9`.
 
 The smoke suite creates its own PDF, image and AcroForm fixtures. It does not upload files and does not require a live Supabase book.
 
@@ -32,7 +32,7 @@ The smoke suite creates its own PDF, image and AcroForm fixtures. It does not up
 - Up to 20 PDFs, 50 MB per PDF and 100 MB combined.
 - Up to 100 JPG/PNG images and 100 MB combined.
 - Stamp image size capped at 15 MB.
-- Blank page selections are rejected; select \`all\` explicitly to operate on all pages.
+- Blank page selections are rejected; select `all` explicitly to operate on all pages.
 - Form input containing unknown/unsupported fields is rejected instead of silently applying only part of a request.
 - A generated file is not placed in the workspace until it reopens as a valid PDF and its page count matches the result.
 
