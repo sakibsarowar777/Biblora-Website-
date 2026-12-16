@@ -47,7 +47,7 @@ export async function GET(_request: Request, context: RouteContext) {
       "Content-Length": String(bytes.byteLength),
       "Content-Disposition": "inline",
       "X-Content-Type-Options": "nosniff",
-      "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
+      "Cache-Control": "public, max-age=300, stale-while-revalidate=3600",
     },
   });
 }
