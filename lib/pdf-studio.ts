@@ -141,7 +141,8 @@ async function loadPdf(file: File) {
 export function parsePageSelection(expression: string, totalPages: number): number[] {
   const value = expression.trim().toLowerCase();
   if (!Number.isInteger(totalPages) || totalPages < 1) throw new Error("This PDF has no pages.");
-  if (!value || value === "all") return Array.from({ length: totalPages }, (_, index) => index);
+  if (!value) throw new Error("Enter all or page numbers such as 1-3, 5.");
+  if (value === "all") return Array.from({ length: totalPages }, (_, index) => index);
   if (!/^[0-9]+(?:\s*-\s*[0-9]+)?(?:\s*,\s*[0-9]+(?:\s*-\s*[0-9]+)?)*$/.test(value)) {
     throw new Error("Use page numbers such as 1, 3-5, 8.");
   }
@@ -162,6 +163,48 @@ export function parsePageSelection(expression: string, totalPages: number): numb
     }
   }
   return selected;
+}
+
+function wrapPdfText(
+  paragraph: string,
+  font: { widthOfTextAtSize: (value: string, size: number) => number },
+  fontSize: number,
+  maxWidth: number,
+): string[] {
+  if (!Number.isFinite(maxWidth) || maxWidth <= 0) throw new Error("The text area is too narrow.");
+  const words = paragraph.split(/\s+/).filter(Boolean);
+  if (!words.length) return [""];
+  const lines: string[] = [];
+  let line = "";
+  for (const word of words) {
+    if (font.widthOfTextAtSize(word, fontSize) > maxWidth) {
+      if (line) { lines.push(line); line = ""; }
+      let fragment = "";
+      for (const character of Array.from(word)) {
+        const candidate = fragment + character;
+        if (fragment && font.widthOfTextAtSize(candidate, fontSize) > maxWidth) {
+          lines.push(fragment);
+          fragment = character;
+        } else {
+          fragment = candidate;
+        }
+        if (font.widthOfTextAtSize(fragment, fontSize) > maxWidth) {
+          throw new Error("The text area is too narrow to fit a character.");
+        }
+      }
+      line = fragment;
+      continue;
+    }
+    const candidate = line ? line + " " + word : word;
+    if (line && font.widthOfTextAtSize(candidate, fontSize) > maxWidth) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
 }
 
 function safeName(value: string) {
@@ -257,7 +300,10 @@ export async function addWatermark(file: File, text: string, selection: string):
   document.getPages().forEach((page, index) => {
     if (!selected.has(index)) return;
     const { width, height } = page.getSize();
-    const size = Math.min(44, Math.max(20, Math.round(width / 14)));
+    const preferredSize = Math.min(44, Math.max(20, Math.round(width / 14)));
+    const maximumWidth = Math.max(1, (width - 48) / Math.cos(35 * Math.PI / 180));
+    const size = Math.min(preferredSize, maximumWidth / font.widthOfTextAtSize(value, 1));
+    if (size < 8) throw new Error("The watermark text is too long for page " + (index + 1) + ".");
     const textWidth = font.widthOfTextAtSize(value, size);
     page.drawText(value, {
       x: Math.max(20, (width - textWidth) / 2),
@@ -281,12 +327,16 @@ export async function addTextNote(file: File, text: string, selection: string): 
   const selected = new Set(indices);
   const font = await document.embedFont(StandardFonts.Helvetica);
   const fontSize = 12;
-  const lines = value.split(/\r?\n/).slice(0, 8);
   document.getPages().forEach((page, index) => {
     if (!selected.has(index)) return;
-    const { height } = page.getSize();
+    const { width, height } = page.getSize();
+    const lines = value.split(/\r?\n/).flatMap((paragraph) =>
+      wrapPdfText(paragraph, font, fontSize, width - 72),
+    );
+    if (lines.length > 8) throw new Error("The note is too long. Keep it to eight wrapped lines per page.");
     lines.forEach((line, lineIndex) => {
-      page.drawText(line.slice(0, 140), {
+      if (height - 44 - lineIndex * 16 < 18) throw new Error("The note does not fit on page " + (index + 1) + ".");
+      page.drawText(line, {
         x: 36,
         y: height - 44 - lineIndex * 16,
         size: fontSize,
@@ -365,20 +415,7 @@ export async function textToPdf(text: string, title: string): Promise<PdfResult>
   let y = pageHeight - margin;
   const paragraphs = value.split("\n");
   for (const paragraph of paragraphs) {
-    const words = paragraph.split(/\s+/).filter(Boolean);
-    let line = "";
-    const lines: string[] = [];
-    for (const word of words) {
-      const candidate = line ? line + " " + word : word;
-      if (font.widthOfTextAtSize(candidate, fontSize) > maxWidth && line) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = candidate;
-      }
-    }
-    if (line) lines.push(line);
-    if (lines.length === 0) lines.push("");
+    const lines = wrapPdfText(paragraph, font, fontSize, maxWidth);
     for (const item of lines) {
       if (y < margin) {
         if (document.getPageCount() >= PDF_STUDIO_LIMITS.maxPages) {
@@ -698,19 +735,9 @@ export async function addTextBox(
     const maxWidth = width * placement.width / 100;
     let y = height - height * placement.y / 100 - fontSize;
     const lineHeight = fontSize * 1.35;
-    const lines: string[] = [];
-    for (const paragraph of content.split(/\r?\n/)) {
-      const words = paragraph.split(/\s+/).filter(Boolean);
-      let line = "";
-      for (const word of words) {
-        const candidate = line ? line + " " + word : word;
-        if (line && font.widthOfTextAtSize(candidate, fontSize) > maxWidth) {
-          lines.push(line); line = word;
-        } else line = candidate;
-      }
-      if (line) lines.push(line);
-      if (!words.length) lines.push("");
-    }
+    const lines = content.split(/\r?\n/).flatMap((paragraph) =>
+      wrapPdfText(paragraph, font, fontSize, maxWidth),
+    );
     for (const line of lines) {
       if (y < 18) throw new Error("The text box is too tall for page " + (index + 1) + ".");
       page.drawText(line, { x, y, size: fontSize, font, color });
