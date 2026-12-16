@@ -79,13 +79,13 @@ export async function verifyPdfResult(result: PdfResult): Promise<number> {
   if (String.fromCharCode(...result.bytes.subarray(0, 5)) !== "%PDF-") {
     throw new Error("The exported file is not a valid PDF.");
   }
-  let document: PDFDocument;
+  let pageCount: number;
   try {
-    document = await PDFDocument.load(result.bytes, { updateMetadata: false, ignoreEncryption: false });
+    const document = await PDFDocument.load(result.bytes, { updateMetadata: false, ignoreEncryption: false });
+    pageCount = document.getPageCount();
   } catch {
     throw new Error("The PDF export could not be reopened. No output file was saved.");
   }
-  const pageCount = document.getPageCount();
   if (pageCount < 1 || pageCount > PDF_STUDIO_LIMITS.maxPages) {
     throw new Error("The exported PDF has an invalid page count.");
   }
