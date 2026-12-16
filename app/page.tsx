@@ -151,7 +151,7 @@ export default function Home() {
         <span className="muted" style={{alignSelf:"end",fontSize:13}}>{totalBooks} {catalogueText.results}</span>
       </div>
       {loading ? <p className="muted">Loading…</p> : loadError ? <div role="alert" className="muted"><p>{loadError}</p><button className="btn primary" onClick={() => setReloadKey((current) => current + 1)}>{catalogueText.retry}</button></div> : <div className="books">{visible.map((book) => {
-        const coverUrl = book.cover_path ? supabase.storage.from("book-covers").getPublicUrl(book.cover_path).data.publicUrl : "";
+        const coverUrl = book.cover_path ? "/api/books/" + book.id + "/cover" : "";
         return <article className="book" key={book.id}>
           {coverUrl ? <img className="book-card-cover" src={coverUrl} alt={book.title + " cover"} loading="lazy" /> : <div className="book-card-cover book-card-cover-placeholder" aria-hidden="true"><span>Biblora</span><strong>{book.language_code.toUpperCase()}</strong></div>}
           <small>{book.language_code.toUpperCase()}</small><h3>{book.title}</h3><p className="muted">{book.author_name || "Unknown author"}</p>
