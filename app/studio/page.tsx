@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import Link from "next/link";
+import PdfCanvasPreview from "./pdf-canvas-preview";
+import { runPdfSecurityTask, type PdfSecurityRequest } from "@/lib/pdf-security-client";
 import {
   addTextNote,
   addPdfFilesToQueue,
@@ -23,7 +25,6 @@ import {
   addWatermark,
   deletePages,
   extractPages,
-  getPdfPageCount,
   imagesToPdf,
   mergePdfs,
   optimizePdf,
@@ -34,9 +35,9 @@ import {
   type PdfResult,
 } from "@/lib/pdf-studio";
 
-type ToolTab = "pages" | "duplicate" | "crop" | "reverse" | "forms" | "stamp" | "annotation" | "rotate" | "merge" | "edit" | "number" | "highlight" | "metadata" | "create" | "optimize";
+type ToolTab = "pages" | "duplicate" | "crop" | "reverse" | "forms" | "stamp" | "annotation" | "rotate" | "merge" | "edit" | "number" | "highlight" | "metadata" | "create" | "optimize" | "unlock" | "protect" | "repair";
 
-type ToolGroup = "pages" | "annotate" | "forms" | "document" | "create";
+type ToolGroup = "pages" | "annotate" | "forms" | "document" | "create" | "security";
 
 const toolGroups: { id: ToolGroup; label: string; tools: { id: ToolTab; label: string }[] }[] = [
   { id: "pages", label: "Pages & files", tools: [
@@ -63,6 +64,11 @@ const toolGroups: { id: ToolGroup; label: string; tools: { id: ToolTab; label: s
   ]},
   { id: "create", label: "Create PDF", tools: [
     { id: "create", label: "Images / text to PDF" },
+  ]},
+  { id: "security", label: "PDF security", tools: [
+    { id: "unlock", label: "Unlock with password" },
+    { id: "protect", label: "Protect with AES-256" },
+    { id: "repair", label: "Repair / normalize" },
   ]},
 ];
 
@@ -129,6 +135,13 @@ export default function PdfStudioPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [lastChange, setLastChange] = useState("");
+  const [unlockPassword, setUnlockPassword] = useState("");
+  const [lockUserPassword, setLockUserPassword] = useState("");
+  const [lockOwnerPassword, setLockOwnerPassword] = useState("");
+  const [allowPrinting, setAllowPrinting] = useState(true);
+  const [allowCopying, setAllowCopying] = useState(false);
+  const [allowModification, setAllowModification] = useState(false);
+  const [repairPassword, setRepairPassword] = useState("");
 
   const activeFile = files[0] ?? null;
   const totalSize = useMemo(() => files.reduce((sum, file) => sum + file.size, 0), [files]);
@@ -139,20 +152,11 @@ export default function PdfStudioPage() {
       setPreviewUrl("");
       return;
     }
-    let active = true;
     const url = URL.createObjectURL(activeFile);
     setPreviewUrl(url);
     setPageCount(null);
     setFormFields([]);
-    void getPdfPageCount(activeFile).then((count) => {
-      if (active) setPageCount(count);
-    }).catch((caught) => {
-      if (active) setError(caught instanceof Error ? caught.message : "Could not inspect this PDF.");
-    });
-    return () => {
-      active = false;
-      URL.revokeObjectURL(url);
-    };
+    return () => URL.revokeObjectURL(url);
   }, [activeFile]);
 
   useEffect(() => {
@@ -221,6 +225,37 @@ export default function PdfStudioPage() {
         verifiedPageCount + " pages · " + formatBytes(output.size) +
         (original ? " · Source " + formatBytes(original.size) : ""),
       );
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : label + " failed. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runSecurityOperation(
+    label: string,
+    suffix: string,
+    request: PdfSecurityRequest,
+  ) {
+    const original = activeFile;
+    if (!original || busy) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const result = await runPdfSecurityTask(original, request);
+      const output = toSafeFile(result.bytes, suggestedOutputName(original.name, suffix));
+      setFiles([output]);
+      setPageCount(null);
+      setUnlockPassword("");
+      setLockUserPassword("");
+      setLockOwnerPassword("");
+      setRepairPassword("");
+      const warningText = result.warnings.length
+        ? " Warning: " + result.warnings.join(" ").slice(0, 500)
+        : "";
+      setMessage(label + " complete. Your processed PDF is ready in this browser." + warningText);
+      setLastChange(formatBytes(original.size) + " source · " + formatBytes(output.size) + " output");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : label + " failed. Please try again.");
     } finally {
@@ -326,7 +361,7 @@ export default function PdfStudioPage() {
       <div className="studio-section-heading"><div><div className="studio-kicker">LOCAL DOCUMENT PREVIEW</div><h2>{activeFile.name}</h2></div>
         <a className="studio-button secondary" href={previewUrl} download={activeFile.name}>Download current PDF</a>
       </div>
-      <iframe title="Local PDF preview" src={previewUrl} />
+      <PdfCanvasPreview file={activeFile} onDocumentLoaded={setPageCount} />
       {lastChange && <div className="file-meta">{lastChange}</div>}
     </section>}
 
@@ -512,6 +547,44 @@ export default function PdfStudioPage() {
         <button className="studio-button" type="button" disabled={!activeFile || busy} onClick={() => runPdfOperation("PDF optimization", "optimized", () => optimizePdf(activeFile!))}>Optimize current PDF</button>
       </div>}
 
+      {tab === "unlock" && <div className="studio-tool-panel">
+        <h3>Unlock a password-protected PDF</h3>
+        <p>Use the current reader or owner password that you are authorized to use. Biblora does not guess or crack passwords. The decrypted copy is created locally in this browser.</p>
+        <label className="studio-field">Current PDF password
+          <input type="password" autoComplete="current-password" maxLength={256} value={unlockPassword} onChange={(event) => setUnlockPassword(event.target.value)} disabled={!activeFile || busy} placeholder="Enter the password you already know" />
+        </label>
+        <button className="studio-button" type="button" disabled={!activeFile || busy || !unlockPassword} onClick={() => runSecurityOperation("PDF unlock", "unlocked", { action: "unlock", password: unlockPassword })}>Unlock and save a copy</button>
+        <p className="studio-hint">The password is sent only to a local Web Worker in your browser. This does not bypass certificate-based DRM or unknown passwords.</p>
+      </div>}
+
+      {tab === "protect" && <div className="studio-tool-panel">
+        <h3>Protect a PDF with AES-256</h3>
+        <p>Create a new encrypted copy with a reader password and a separate owner password. Store both securely; Biblora cannot recover a lost password.</p>
+        <label className="studio-field">Password needed to open the PDF
+          <input type="password" autoComplete="new-password" minLength={8} maxLength={256} value={lockUserPassword} onChange={(event) => setLockUserPassword(event.target.value)} disabled={!activeFile || busy} placeholder="At least 8 characters" />
+        </label>
+        <label className="studio-field">Owner password for permission changes
+          <input type="password" autoComplete="new-password" minLength={8} maxLength={256} value={lockOwnerPassword} onChange={(event) => setLockOwnerPassword(event.target.value)} disabled={!activeFile || busy} placeholder="Use a different strong password" />
+        </label>
+        <div className="studio-security-options">
+          <label><input type="checkbox" checked={allowPrinting} onChange={(event) => setAllowPrinting(event.target.checked)} disabled={busy} /> Allow printing</label>
+          <label><input type="checkbox" checked={allowCopying} onChange={(event) => setAllowCopying(event.target.checked)} disabled={busy} /> Allow copying / text extraction</label>
+          <label><input type="checkbox" checked={allowModification} onChange={(event) => setAllowModification(event.target.checked)} disabled={busy} /> Allow document changes</label>
+        </div>
+        <button className="studio-button" type="button" disabled={!activeFile || busy || lockUserPassword.length < 8 || lockOwnerPassword.length < 8 || lockUserPassword === lockOwnerPassword} onClick={() => runSecurityOperation("AES-256 protection", "protected", { action: "lock", userPassword: lockUserPassword, ownerPassword: lockOwnerPassword, allowPrinting, allowCopying, allowModification, printQuality: allowPrinting ? "full" : "none" })}>Encrypt and save protected copy</button>
+        <p className="studio-hint">PDF permission flags are respected differently by different readers; they are not DRM or copy-proof protection. Rewriting a digitally signed PDF can invalidate its signatures.</p>
+      </div>}
+
+      {tab === "repair" && <div className="studio-tool-panel">
+        <h3>Repair and normalize PDF structure</h3>
+        <p>QPDF can recover certain damaged cross-reference tables and rewrite a PDF structure that PDF viewers struggle to read. It cannot restore missing page data or guarantee every broken file can be repaired.</p>
+        <label className="studio-field">Current owner password (only if the PDF is protected)
+          <input type="password" autoComplete="current-password" maxLength={256} value={repairPassword} onChange={(event) => setRepairPassword(event.target.value)} disabled={!activeFile || busy} placeholder="Leave blank for an unprotected PDF" />
+        </label>
+        <button className="studio-button" type="button" disabled={!activeFile || busy} onClick={() => runSecurityOperation("PDF repair / normalization", "repaired", { action: "repair", password: repairPassword || undefined })}>Repair and create a copy</button>
+        <p className="studio-hint">Local processing only. This advanced repair tool is limited to 20 MB per file to protect mobile-device memory. Editing a signed PDF may invalidate its digital signature.</p>
+      </div>}
+
       {busy && <div className="studio-progress" role="status"><span className="studio-spinner" />Processing locally in this browser. Keep this tab open until the file is ready.</div>}
       {error && <p className="studio-error" role="alert">{error}</p>}
       {message && <p className="studio-success" role="status">{message}</p>}
@@ -540,7 +613,8 @@ export default function PdfStudioPage() {
       .studio-file-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #ffffff16;font-size:13px;overflow-wrap:anywhere}\n      .studio-file-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}\n      .studio-file-actions button:disabled{opacity:.35;cursor:not-allowed}
       .studio-file-row small{display:block;color:var(--muted);margin-top:3px}.file-meta{font-size:12px;color:var(--muted);margin-top:12px}
       .studio-section-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
-      .studio-preview iframe{width:100%;height:70vh;border:0;border-radius:12px;background:#fff}
+      .studio-security-options{display:flex;flex-direction:column;gap:12px;margin:18px 0;color:#e4e7f0;font-size:13px}.studio-security-options label{display:flex;align-items:center;gap:9px;min-height:32px}.studio-security-options input{width:18px;height:18px;accent-color:#80e7d7}
+      
       .studio-groups{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;padding:6px 0 2px}
       .studio-group{min-height:44px;padding:10px 16px;border:1px solid #ffffff28;border-radius:10px;background:#ffffff08;color:#d6d8e7;font:inherit;cursor:pointer}
       .studio-group.selected{background:#80e7d71c;border-color:var(--teal);color:var(--teal)}
