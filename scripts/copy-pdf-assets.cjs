@@ -43,7 +43,7 @@ function copyPdfJsDirectory(sourceName, destinationName, label) {
     throw new Error("Could not find PDF.js " + label + " at " + source);
   }
   fs.cpSync(source, destination, { recursive: true });
-  process.stdout.write("Copied PDF.js " + label + " to " + path.relative(root, destination) + "\\n");
+  process.stdout.write("Copied PDF.js " + label + " to " + path.relative(root, destination) + "\n");
 }
 
 copyPdfJsDirectory("cmaps", "cmaps", "CMaps");
