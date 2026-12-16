@@ -58,7 +58,14 @@ export default function PdfCanvasPreview({ file, onDocumentLoaded }: Props) {
         pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
         const bytes = new Uint8Array(await file.arrayBuffer());
         if (cancelled) return;
-        const task = pdfjs.getDocument({ data: bytes });
+        const task = pdfjs.getDocument({
+          data: bytes,
+          cMapUrl: "/pdf-assets/cmaps/",
+          cMapPacked: true,
+          standardFontDataUrl: "/pdf-assets/standard_fonts/",
+          wasmUrl: "/pdf-assets/wasm/",
+          useSystemFonts: true,
+        });
         loadingTask = task as unknown as typeof loadingTask;
         task.onPassword = (updatePassword: (password: string) => void, reason: number) => {
           if (cancelled) return;
@@ -121,7 +128,15 @@ export default function PdfCanvasPreview({ file, onDocumentLoaded }: Props) {
         const availableWidth = Math.max(280, (containerRef.current?.clientWidth ?? 860) - 24);
         const fitScale = Math.min(1.4, availableWidth / baseViewport.width);
         const scale = Math.max(0.4, fitScale * zoom);
-        const pixelRatio = Math.min(2, window.devicePixelRatio || 1);
+        // Keep large-format/scanned PDFs within a safe canvas budget on phones.
+        const requestedPixelRatio = Math.min(1.5, window.devicePixelRatio || 1);
+        const pagePixelWidth = baseViewport.width * scale;
+        const pagePixelHeight = baseViewport.height * scale;
+        const maxCanvasPixels = 12_000_000;
+        const maxCanvasDimension = 8192;
+        const memoryRatio = Math.sqrt(maxCanvasPixels / Math.max(1, pagePixelWidth * pagePixelHeight));
+        const edgeRatio = maxCanvasDimension / Math.max(pagePixelWidth, pagePixelHeight, 1);
+        const pixelRatio = Math.max(0.1, Math.min(requestedPixelRatio, memoryRatio, edgeRatio));
         const viewport = page.getViewport({ scale: scale * pixelRatio });
         const canvas = canvasRef.current;
         canvas.width = Math.ceil(viewport.width);

@@ -64,7 +64,7 @@ port.onmessage = async (event) => {
     }) as QpdfModule;
 
     const input = new Uint8Array(job.input);
-    if (input.byteLength < 8 || String.fromCharCode(...input.subarray(0, 5)) !== "%PDF-") {
+    if (input.byteLength < 8 || !Array.from({ length: Math.min(1024, input.byteLength - 4) }, (_, index) => index).some((index) => String.fromCharCode(...input.subarray(index, index + 5)) === "%PDF-")) {
       throw new Error("This file does not have a valid PDF header. Choose a real PDF file.");
     }
     qpdf.FS.writeFile(inputPath, input);

@@ -58,3 +58,14 @@ These were not run by the automated PDF fixture suite and should not be describe
 ## Release gate
 
 Do not claim universal PDF compatibility until manual desktop/mobile checks and a representative corpus of customer-owned PDFs have been tested. Keep the automated 21-group regression suite in CI for every future Studio code change.
+
+
+## PDF compatibility and open-file checks
+
+- Confirm the PDF.js worker, CMaps, standard fonts, and image-decoder WASM assets are copied into `public/` by the install hook and served with HTTP 200.
+- Test ordinary text PDFs, scanned/image-only PDFs, PDFs with embedded and non-Latin fonts (Bangla, Arabic, Chinese, Japanese), object streams, xref streams, rotated pages, and mixed page sizes.
+- Test a password-protected PDF: preview must request the current password; a correct password opens it, a wrong password is rejected, and the authorized Unlock tool creates a readable decrypted copy.
+- Test a PDF whose `%PDF-` header occurs after a short leading byte sequence within the first 1024 bytes.
+- Test a large-format/scanned page on a mobile viewport; rendering must cap canvas memory rather than attempting an unbounded high-DPI canvas.
+- Test XFA/interactive forms separately; browser rendering and PDF editing libraries do not guarantee support for every proprietary form or DRM scheme.
+- If the preview works but an editing tool fails, first use PDF Security → Unlock with the current authorized password or Repair / normalize, then retry the editing operation.
