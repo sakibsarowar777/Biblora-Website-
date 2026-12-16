@@ -65,7 +65,6 @@ export default function PdfCanvasPreview({ file, onDocumentLoaded }: Props) {
           standardFontDataUrl: "/pdf-assets/standard_fonts/",
           wasmUrl: "/pdf-assets/wasm/",
           useSystemFonts: true,
-          isEvalSupported: false,
         });
         loadingTask = task as unknown as typeof loadingTask;
         task.onPassword = (updatePassword: (password: string) => void, reason: number) => {
