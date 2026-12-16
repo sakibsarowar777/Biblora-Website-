@@ -1,19 +1,17 @@
 import type { NextConfig } from "next";
 
+const emptyBrowserModule = "./lib/empty-browser-module.ts";
+
 const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
-  webpack(config, { isServer }) {
-    if (!isServer) {
-      config.resolve.fallback = {
-        ...config.resolve.fallback,
-        fs: false,
-        path: false,
-        crypto: false,
-        process: false,
-      };
-    }
-    return config;
+  turbopack: {
+    resolveAlias: {
+      fs: { browser: emptyBrowserModule },
+      path: { browser: emptyBrowserModule },
+      crypto: { browser: emptyBrowserModule },
+      process: { browser: emptyBrowserModule },
+    },
   },
 };
 
