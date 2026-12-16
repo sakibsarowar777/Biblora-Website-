@@ -9,7 +9,7 @@ This is a code audit, not a claim that every feature has been tested in a browse
 
 - Next.js 16 / React 19 web application.
 - Country header + browser language suggestion and manual UI-language provider; language inventory and translation target list are in `lib/i18n/languages.ts`.
-- Home catalogue reads approved books/categories from Supabase; it has server-side title/author search, category/language filters, newest/oldest/title sorting, 24-item pagination, and a recoverable load-error state. Each book card now links to a separate metadata page and directly to the reader (not yet build-tested).
+- Home catalogue reads approved books/categories from Supabase; it has server-side title/author search, category/language filters, newest/oldest/title sorting, 24-item pagination, and a recoverable load-error state. Each book card links to a separate metadata page and directly to the reader; the current Next.js production build verifies these routes compile, but a real published-book interaction test is blocked while the live books table is empty.
 - `/books/[bookId]` shows approved-book description, author, publisher, language, country, category, page count, file size, ISBN, rights category/declaration, and translation permission.
 - Private PDF endpoint streams an approved book from the private `book-files` bucket.
 - Reader route calls a server translation endpoint page by page. It loads and saves per-user bookmarks and reading progress using the existing `bookmarks` and `reading_progress` tables, restores the saved page, supports previous/next/direct page-number navigation, and directs the PDF frame to the selected page. Browser/device and real-user testing are still outstanding.
