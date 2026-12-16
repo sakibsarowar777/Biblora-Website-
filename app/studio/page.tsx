@@ -320,9 +320,10 @@ export default function PdfStudioPage() {
     </header>
 
     <section className="studio-hero">
-      <div className="studio-kicker">YOUR PRIVATE DOCUMENT WORKSPACE</div>
-      <h1>PDF Studio</h1>
-      <p>Advanced PDF tools for document cleanup, page control, annotations and metadata — processed privately in your browser.</p>
+      <div className="studio-kicker">BIBLORA DOCUMENT LAB · PRIVATE BY DESIGN</div>
+      <h1>PDF Studio <span className="studio-title-orbit">∞</span></h1>
+      <p>A focused document workspace with adaptive preview, page navigation, annotation, repair and security controls. Your selected files stay in this browser.</p>
+      <div className="studio-feature-pills"><span>Live document preview</span><span>Continuous reading</span><span>Local processing</span><span>Precision page tools</span></div>
       <div className="studio-privacy">🔒 Local processing: selected PDF and image files stay in this browser. They are not uploaded to Biblora or published to the library.</div>
     </section>
 
@@ -358,8 +359,8 @@ export default function PdfStudioPage() {
     </section>
 
     {activeFile && previewUrl && <section className="studio-preview">
-      <div className="studio-section-heading"><div><div className="studio-kicker">LOCAL DOCUMENT PREVIEW</div><h2>{activeFile.name}</h2></div>
-        <a className="studio-button secondary" href={previewUrl} download={activeFile.name}>Download current PDF</a>
+      <div className="studio-section-heading"><div><div className="studio-kicker">ADVANCED DOCUMENT VIEWER</div><h2>Reading canvas</h2><p className="studio-preview-subtitle">Adaptive page rendering · flow mode · thumbnail navigation · text search</p></div>
+        <a className="studio-button secondary" href={previewUrl} download={activeFile.name}>Download source PDF</a>
       </div>
       <PdfCanvasPreview file={activeFile} onDocumentLoaded={setPageCount} />
       {lastChange && <div className="file-meta">{lastChange}</div>}
