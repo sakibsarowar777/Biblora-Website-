@@ -27,5 +27,5 @@ This is a one-time owner-controlled bootstrap. Do not expose a service-role key 
 - Users can upload only into their own UUID folder in the private book-files bucket.
 - New book rows must be pending; uploaders cannot set review fields, publish, enable downloads, or enable translations.
 - Only the database's existing private.is_admin() policy grants moderation access.
-- Cover images are public, while PDF files remain private and are served through the approved-book PDF route.
+- Both cover and PDF Storage buckets are private. Only approved cover images are served through a status-checked public route; the Admin uses short-lived signed preview URLs.
 - Only approve a submission after checking its rights evidence and confirming that the uploaded content may lawfully be shared.
