@@ -298,13 +298,13 @@ export default function SubmissionForm({
         <section className="submission-panel">
           <div className="submission-section-heading"><span>02</span><div><h2>Book files</h2><p>PDF files stay in private storage until approval.</p></div></div>
           <label className="submission-field">Book PDF *
-            <input required type="file" accept="application/pdf,.pdf" onChange={(event) => setPdfFile(event.target.files?.[0] ?? null)} disabled={busy} />
+            <input key={pdfFile?.name ?? "empty-pdf"} required type="file" accept="application/pdf,.pdf" onChange={(event) => setPdfFile(event.target.files?.[0] ?? null)} disabled={busy} />
             <small>PDF only · Maximum 50 MB · Password-protected or unreadable PDFs are rejected.</small>
           </label>
           {pdfFile && <div className="submission-file-row"><strong>{pdfFile.name}</strong><span>{fileSize(pdfFile.size)}</span></div>}
           <div className="submission-cover-layout">
             <label className="submission-field">Cover image
-              <input type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" onChange={(event) => setCoverFile(event.target.files?.[0] ?? null)} disabled={busy} />
+              <input key={coverFile?.name ?? "empty-cover"} type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" onChange={(event) => setCoverFile(event.target.files?.[0] ?? null)} disabled={busy} />
               <small>PNG, JPG or WebP · Maximum 5 MB · Optional</small>
             </label>
             {coverPreview && <img className="submission-cover-preview" src={coverPreview} alt="Selected book cover preview" />}
