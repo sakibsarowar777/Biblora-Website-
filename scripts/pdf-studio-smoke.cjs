@@ -115,6 +115,7 @@ async function main() {
       assert.equal(await studio.getPdfPageCount(fixture), 3);
       assert.deepEqual(studio.parsePageSelection("1-2, 3", 3), [0, 1, 2]);
       assert.deepEqual(studio.parsePageSelection("all", 3), [0, 1, 2]);
+      assert.throws(() => studio.parsePageSelection("", 3), /Enter all or page numbers/i);
       assert.throws(() => studio.parsePageSelection("1, 1", 3), /repeat/i);
       assert.throws(() => studio.parsePageSelection("3-2", 3), /between/i);
       assert.throws(() => studio.parsePageSelection("0", 3), /between/i);
@@ -137,7 +138,7 @@ async function main() {
       const oversized = studio.addPdfFilesToQueue([], [fakeFileWithSize("large.pdf", studio.PDF_STUDIO_LIMITS.maxFileBytes + 1)]);
       assert.equal(oversized.files.length, 0);
       assert.match(oversized.error, /50 MB/);
-      const twenty = Array.from({ length: 20 }, (_, index) => makeFile([index], "file-" + index + ".pdf", "application/pdf", index + 1));
+      const twenty = Array.from({ length: 20 }, (_, index) => makeFile(new Uint8Array([index]), "file-" + index + ".pdf", "application/pdf", index + 1));
       const tooMany = studio.addPdfFilesToQueue(twenty, [makeFile([99], "twenty-one.pdf", "application/pdf", 99)]);
       assert.equal(tooMany.files.length, 20);
       assert.match(tooMany.error, /up to 20/);
@@ -166,7 +167,7 @@ async function main() {
       assert.equal(empty.files.length, 0);
       assert.match(empty.error, /Empty image/);
       const tooMany = studio.addImagesToQueue([], Array.from({ length: 101 }, (_, i) =>
-        makeFile([i % 255], "img-" + i + ".png", "image/png", i + 1)));
+        makeFile(new Uint8Array([i % 255]), "img-" + i + ".png", "image/png", i + 1)));
       assert.equal(tooMany.files.length, 0);
       assert.match(tooMany.error, /100 images/);
     });
@@ -232,6 +233,10 @@ async function main() {
     await test("Watermark and text-note overlays", async () => {
       await openResult(await studio.addWatermark(fixture, "BIBLORA", "1-2"), 3);
       await openResult(await studio.addTextNote(fixture, "Test note\nSecond line", "2"), 3);
+      await assert.rejects(
+        () => studio.addTextNote(fixture, Array.from({ length: 9 }, () => "note").join("\n"), "1"),
+        /eight wrapped lines/i,
+      );
     });
 
     await test("Text box and all vector shapes", async () => {
@@ -280,6 +285,9 @@ async function main() {
       const doc = await openResult(result, result.pageCount);
       assert.ok(doc.getPageCount() > 1, "long text should create multiple pages");
       assert.equal(doc.getTitle(), "Biblora text fixture");
+      const longWordResult = await studio.textToPdf("B".repeat(1800), "Long word fixture");
+      const longWordDoc = await openResult(longWordResult, longWordResult.pageCount);
+      assert.ok(longWordDoc.getPageCount() > 1, "a very long unbroken word should wrap across lines and pages");
     });
 
     await test("Interactive form inspect, fill and flatten", async () => {
