@@ -69,3 +69,16 @@ Do not claim universal PDF compatibility until manual desktop/mobile checks and 
 - Test a large-format/scanned page on a mobile viewport; rendering must cap canvas memory rather than attempting an unbounded high-DPI canvas.
 - Test XFA/interactive forms separately; browser rendering and PDF editing libraries do not guarantee support for every proprietary form or DRM scheme.
 - If the preview works but an editing tool fails, first use PDF Security → Unlock with the current authorized password or Repair / normalize, then retry the editing operation.
+
+
+
+## Advanced reader workspace QA
+
+- Open a regular PDF and verify page jump, previous/next, fit-width, fit-page, actual-size, zoom, rotate, fullscreen, thumbnail selection, download and bookmark controls.
+- Confirm nearby thumbnails load lazily and selecting a thumbnail updates the active page.
+- Switch to continuous mode; scroll through several pages and confirm pages render near the viewport, the active page indicator follows the visible page, and zoom/rotation rerender the pages.
+- Use text search on a text-based PDF; verify a matching page is opened. Search in a scanned image-only PDF should report that OCR is needed rather than claiming a text match exists.
+- Test password-protected PDFs: password prompt appears, incorrect password is rejected, correct password opens; native viewer fallback must never be offered as a password bypass.
+- Test a PDF that PDF.js cannot render; confirm the device/browser-native viewer fallback and original-file open link appear.
+- Check a 300+ page file in continuous mode on a mobile device. Continuous mode is capped at 400 pages; page-by-page mode remains available for larger PDFs.
+- Verify reduced-motion preference disables nonessential motion and all toolbar controls remain keyboard-focusable.
