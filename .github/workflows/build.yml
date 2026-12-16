@@ -27,3 +27,5 @@ jobs:
         run: npm install --no-package-lock --no-audit --no-fund
       - name: Build application
         run: npm run build
+      - name: PDF Studio regression tests
+        run: npm run test:pdf-studio
