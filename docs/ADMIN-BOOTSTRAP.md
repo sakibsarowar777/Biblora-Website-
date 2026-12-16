@@ -9,14 +9,14 @@ The live project has no Auth users at the time this workflow was implemented. No
 3. Open the Supabase SQL Editor for project nejjnvvsawpgflekgoqg.
 4. Replace the placeholder below with the exact email used for the owner account, then run the statement as the project owner:
 
-\`\`\`sql
+```sql
 update public.profiles as p
 set role = 'admin'::public.app_role,
     updated_at = now()
 from auth.users as u
 where u.id = p.id
   and lower(u.email) = lower('OWNER_EMAIL_GOES_HERE');
-\`\`\`
+```
 
 5. Sign out and sign back in so the account refreshes its session, then open /admin.
 
