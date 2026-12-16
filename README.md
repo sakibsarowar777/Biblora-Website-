@@ -22,7 +22,7 @@ Biblora is a free multilingual book library. This repository contains the Next.j
 - Contributors sign in and submit a book at \`/submit\`.
 - The submission form collects bibliographic metadata, language, country, category, optional cover art, rights category, rights evidence, and a rights declaration.
 - PDFs are validated in the browser (PDF header, parseability, page count and 50 MB size limit) and uploaded directly to the private \`book-files\` bucket. They are not sent through a Vercel request body.
-- Optional covers are validated as PNG/JPG/WebP and uploaded to the public \`book-covers\` bucket (5 MB limit). Cover images are public; the book PDF remains private until approval.
+- Optional covers are validated as PNG/JPG/WebP and uploaded to the private \`book-covers\` bucket (5 MB limit). Both covers and PDFs stay private until approval; only approved covers are served through the status-checked public cover route.
 - Every new book is inserted as \`pending\`, with downloads and translations disabled. RLS requires the contributor's own UUID in the row and file path and prevents contributors from setting review fields or publishing.
 - Contributors can see their own submission statuses and rejection notes on the submission page.
 - Administrators use \`/admin\` to review the queue, open a short-lived signed PDF preview, verify rights evidence, edit metadata, approve/publish, reject with a reason, remove a published book, or return a rejected submission to pending review.
