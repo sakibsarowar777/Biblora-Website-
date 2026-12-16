@@ -9,6 +9,14 @@ import { createClient } from "@/lib/supabase/client";
 type Category = { id: string; slug: string; name: Record<string, string> };
 type Language = { code: string; label: string; nativeName: string };
 type RightsType = "public_domain" | "creative_commons" | "authorized" | "original_work";
+type Submission = {
+  id: string;
+  title: string;
+  status: "pending" | "approved" | "rejected" | "removed";
+  created_at: string;
+  rejection_reason: string | null;
+};
+
 type Props = {
   userId: string;
   email: string;
@@ -106,6 +114,10 @@ export default function SubmissionForm({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [progress, setProgress] = useState("");
+  const [mySubmissions, setMySubmissions] = useState<Submission[]>([]);
+  const [submissionsLoading, setSubmissionsLoading] = useState(true);
+  const [submissionsError, setSubmissionsError] = useState("");
+  const [submissionsReload, setSubmissionsReload] = useState(0);
 
   useEffect(() => {
     if (!coverFile) { setCoverPreview(""); return; }
@@ -118,6 +130,29 @@ export default function SubmissionForm({
     () => [...languages].sort((a, b) => a.label.localeCompare(b.label)),
     [languages],
   );
+
+  useEffect(() => {
+    let active = true;
+    setSubmissionsLoading(true);
+    setSubmissionsError("");
+    void supabase.from("books")
+      .select("id,title,status,created_at,rejection_reason")
+      .eq("uploader_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(100)
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setSubmissionsError("Your submissions could not be loaded. Please refresh the page.");
+          setMySubmissions([]);
+        } else {
+          setMySubmissions((data ?? []) as Submission[]);
+        }
+        setSubmissionsLoading(false);
+      });
+    return () => { active = false; };
+  }, [supabase, userId, submissionsReload]);
+
 
   function categoryName(category: Category) {
     return category.name?.en || category.name?.bn || category.slug;
@@ -207,6 +242,7 @@ export default function SubmissionForm({
       });
       if (insertError) throw new Error("Book details could not be saved: " + insertError.message);
       databaseRecordCreated = true;
+      setSubmissionsReload((value) => value + 1);
 
       setMessage("Your book has been submitted successfully. It will appear in the public library only after an administrator approves its rights and details.");
       setProgress("");
@@ -345,6 +381,28 @@ export default function SubmissionForm({
         {progress && <p className="submission-progress" role="status">{progress}</p>}
         <div className="submission-submit-row"><Link className="btn" href="/">Cancel</Link><button className="btn primary" type="submit" disabled={busy || !pdfFile || !confirmRights}>{busy ? "Submitting…" : "Submit for review"}</button></div>
       </form>
+
+      <section className="my-submissions-panel">
+        <div className="my-submissions-heading">
+          <div><p className="eyebrow">YOUR CONTRIBUTIONS</p><h2>My submissions</h2></div>
+          <span>{mySubmissions.length} shown</span>
+        </div>
+        {submissionsLoading ? <p className="muted">Loading your submissions…</p>
+          : submissionsError ? <p className="submission-error-text" role="alert">{submissionsError}</p>
+          : mySubmissions.length === 0 ? <p className="muted">You have not submitted a book yet.</p>
+          : <div className="my-submissions-list">
+            {mySubmissions.map((item) => <article key={item.id} className="my-submission-row">
+              <div><strong>{item.title}</strong><small>Submitted {new Date(item.created_at).toLocaleDateString()}</small>
+                {item.status === "rejected" && item.rejection_reason && <p className="my-submission-reason">Review note: {item.rejection_reason}</p>}
+              </div>
+              <div className="my-submission-state">
+                <span className={"submission-status " + item.status}>{item.status}</span>
+                {item.status === "approved" && <Link href={"/books/" + item.id}>View published book</Link>}
+              </div>
+            </article>)}
+          </div>}
+      </section>
+
       <footer className="footer submission-footer">Biblora · Every book deserves a careful review.</footer>
     </main>
   );
