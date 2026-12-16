@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "npm run test:pdf-security && next build",
+    "build": "npm run test:pdf-studio && next build",
     "start": "next start",
     "postinstall": "node scripts/copy-pdf-assets.cjs",
     "test:pdf-studio": "node scripts/pdf-studio-smoke.cjs && npm run test:pdf-security",
