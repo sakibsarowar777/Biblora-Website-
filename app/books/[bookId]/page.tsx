@@ -179,7 +179,7 @@ export default function BookDetailsPage() {
     <section className="book-detail-layout">
       <aside className="book-cover-placeholder" aria-label={book.title + " cover"}>
         {book.cover_path
-          ? <img src={supabase.storage.from("book-covers").getPublicUrl(book.cover_path).data.publicUrl} alt={book.title + " cover"} />
+          ? <img src={"/api/books/" + book.id + "/cover"} alt={book.title + " cover"} />
           : <><span>Biblora</span><strong>{book.language_code.toUpperCase()}</strong></>}
       </aside>
       <div className="book-detail-content">
