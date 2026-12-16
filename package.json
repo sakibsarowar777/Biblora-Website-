@@ -4,10 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run test:pdf-security && next build",
     "start": "next start",
     "postinstall": "node scripts/copy-pdf-assets.cjs",
-    "test:pdf-studio": "node scripts/pdf-studio-smoke.cjs && node scripts/pdf-security-smoke.cjs"
+    "test:pdf-studio": "node scripts/pdf-studio-smoke.cjs && npm run test:pdf-security",
+    "test:pdf-security": "node scripts/pdf-security-smoke.cjs"
   },
   "dependencies": {
     "@melandlabs/qpdf-wasm": "0.1.0",
