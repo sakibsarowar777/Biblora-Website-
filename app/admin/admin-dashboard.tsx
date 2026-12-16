@@ -231,7 +231,10 @@ export default function AdminDashboard({ userId }: Props) {
       const country = editCountry.trim().toUpperCase();
       if (cleanTitle.length < 2 || cleanTitle.length > 180) throw new Error("Title must be between 2 and 180 characters.");
       if (editDescription.length > 5000) throw new Error("Description must be 5,000 characters or fewer.");
-      if (!translationLanguageOptions.some((item) => item.code === editLanguage.trim())) {
+      if (
+        !translationLanguageOptions.some((item) => item.code === editLanguage.trim()) &&
+        editLanguage.trim() !== selected.language_code
+      ) {
         throw new Error("Choose a language from Biblora's supported language list.");
       }
       if (editAuthor.trim().length > 160 || editPublisher.trim().length > 160) throw new Error("Author and publisher names must be 160 characters or fewer.");
@@ -295,7 +298,10 @@ export default function AdminDashboard({ userId }: Props) {
       const country = editCountry.trim().toUpperCase();
       if (cleanTitle.length < 2 || cleanTitle.length > 180) throw new Error("Correct the book title before approval.");
       if (declaration.length < 40) throw new Error("The rights declaration is incomplete.");
-      if (!translationLanguageOptions.some((item) => item.code === editLanguage.trim())) {
+      if (
+        !translationLanguageOptions.some((item) => item.code === editLanguage.trim()) &&
+        editLanguage.trim() !== selected.language_code
+      ) {
         throw new Error("Choose a language from Biblora's supported language list.");
       }
       if (editRightsType !== "original_work" && !isHttpUrl(editEvidence)) throw new Error("Review and add a valid rights evidence URL before approval.");
