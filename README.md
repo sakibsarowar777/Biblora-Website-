@@ -17,6 +17,22 @@ Biblora is a free multilingual book library. This repository contains the Next.j
 - Private per-user translation cache keyed by book checksum and target language.
 - Daily limit of 10 newly translated pages per authenticated account to protect the self-hosted machine from overload.
 
+## Book publishing and moderation
+
+- Contributors sign in and submit a book at \`/submit\`.
+- The submission form collects bibliographic metadata, language, country, category, optional cover art, rights category, rights evidence, and a rights declaration.
+- PDFs are validated in the browser (PDF header, parseability, page count and 50 MB size limit) and uploaded directly to the private \`book-files\` bucket. They are not sent through a Vercel request body.
+- Optional covers are validated as PNG/JPG/WebP and uploaded to the public \`book-covers\` bucket (5 MB limit). Cover images are public; the book PDF remains private until approval.
+- Every new book is inserted as \`pending\`, with downloads and translations disabled. RLS requires the contributor's own UUID in the row and file path and prevents contributors from setting review fields or publishing.
+- Contributors can see their own submission statuses and rejection notes on the submission page.
+- Administrators use \`/admin\` to review the queue, open a short-lived signed PDF preview, verify rights evidence, edit metadata, approve/publish, reject with a reason, remove a published book, or return a rejected submission to pending review.
+- The admin route checks the signed-in user's \`profiles.role\` on the server; database moderation permissions are enforced again by the existing \`private.is_admin()\` RLS helper.
+- The admin may enable a direct download link or community translation only after checking the rights and licence terms. The download toggle controls Biblora's direct download link; it is not DRM or copy protection for a PDF that can be viewed in a browser.
+
+**First administrator:** the live project initially had no Auth users, so no account was silently made an admin. Create and verify the owner account, then follow [docs/ADMIN-BOOTSTRAP.md](docs/ADMIN-BOOTSTRAP.md) to grant that specific account the admin role once in the Supabase SQL Editor.
+
+**Release caveat:** no real user account or customer PDF existed during implementation. CI verifies compilation and the existing PDF Studio regression suite, but the complete upload → review → publish workflow still needs one real owner account, one test contributor account, and a rights-cleared test PDF to be exercised end-to-end before declaring it fully user-verified.
+
 ## Browser-local PDF Studio
 
 The web PDF Studio uses the pinned \`pdf-lib\` 1.17.1 package to process selected files in the browser. PDF and image inputs for these tools stay in the current browser; they are not uploaded to Biblora.
