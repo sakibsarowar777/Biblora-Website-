@@ -58,9 +58,9 @@ export default function PdfCanvasPreview({ file, onDocumentLoaded }: Props) {
         pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
         const bytes = new Uint8Array(await file.arrayBuffer());
         if (cancelled) return;
-        const task = pdfjs.getDocument({ data: bytes, isEvalSupported: false });
+        const task = pdfjs.getDocument({ data: bytes });
         loadingTask = task as unknown as typeof loadingTask;
-        task.onPassword = (updatePassword, reason) => {
+        task.onPassword = (updatePassword: (password: string) => void, reason: number) => {
           if (cancelled) return;
           passwordUpdateRef.current = updatePassword;
           setLoading(false);
@@ -108,13 +108,14 @@ export default function PdfCanvasPreview({ file, onDocumentLoaded }: Props) {
   }, [file]);
 
   useEffect(() => {
-    if (!pdfDocument || !canvasRef.current) return;
+    const document = pdfDocument;
+    if (!document || !canvasRef.current) return;
     let cancelled = false;
     let renderTask: { promise: Promise<void>; cancel: () => void } | null = null;
 
     async function renderPage() {
       try {
-        const page = await pdfDocument.getPage(pageNumber);
+        const page = await document.getPage(pageNumber);
         if (cancelled || !canvasRef.current) return;
         const baseViewport = page.getViewport({ scale: 1 });
         const availableWidth = Math.max(280, (containerRef.current?.clientWidth ?? 860) - 24);
