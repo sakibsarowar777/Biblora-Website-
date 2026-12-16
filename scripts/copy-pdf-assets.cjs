@@ -28,8 +28,8 @@ copyFirstExisting(
 
 copyFirstExisting(
   [
-    path.join(root, "node_modules", "pdfjs-dist", "build", "pdf.worker.min.mjs"),
     path.join(root, "node_modules", "pdfjs-dist", "legacy", "build", "pdf.worker.min.mjs"),
+    path.join(root, "node_modules", "pdfjs-dist", "build", "pdf.worker.min.mjs"),
   ],
   path.join(publicDir, "pdf.worker.min.mjs"),
   "PDF.js rendering worker",
