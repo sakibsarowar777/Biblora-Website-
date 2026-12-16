@@ -15,6 +15,7 @@ type Book = {
   language_code: string;
   country_code: string | null;
   category_id: string | null;
+  cover_path: string | null;
   page_count: number | null;
   file_size_bytes: number | null;
   isbn: string | null;
@@ -88,7 +89,7 @@ export default function BookDetailsPage() {
     void (async () => {
       try {
         const { data, error } = await supabase.from("books")
-          .select("id,title,description,author_name,publisher_name,language_code,country_code,category_id,page_count,file_size_bytes,isbn,rights_type,rights_declaration,allow_translation,created_at")
+          .select("id,title,description,author_name,publisher_name,language_code,country_code,category_id,cover_path,page_count,file_size_bytes,isbn,rights_type,rights_declaration,allow_translation,created_at")
           .eq("id", bookId)
           .eq("status", "approved")
           .maybeSingle();
@@ -172,9 +173,10 @@ export default function BookDetailsPage() {
     </header>
 
     <section className="book-detail-layout">
-      <aside className="book-cover-placeholder" aria-hidden="true">
-        <span>Biblora</span>
-        <strong>{book.language_code.toUpperCase()}</strong>
+      <aside className="book-cover-placeholder" aria-label={book.title + " cover"}>
+        {book.cover_path
+          ? <img src={supabase.storage.from("book-covers").getPublicUrl(book.cover_path).data.publicUrl} alt={book.title + " cover"} />
+          : <><span>Biblora</span><strong>{book.language_code.toUpperCase()}</strong></>}
       </aside>
       <div className="book-detail-content">
         <section className="reader-panel">
