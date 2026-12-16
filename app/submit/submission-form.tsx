@@ -183,6 +183,8 @@ export default function SubmissionForm({
       if (description.length > 5000) throw new Error("Description must be 5,000 characters or fewer.");
       if (isbn.trim().length > 32) throw new Error("ISBN must be 32 characters or fewer.");
       if (cleanCountry && !/^[A-Z]{2}$/.test(cleanCountry)) throw new Error("Country code must be a two-letter ISO code, such as BD or GB.");
+      if (!languages.some((language) => language.code === languageCode)) throw new Error("Choose a supported book language.");
+      if (cleanEvidence.length > 2000) throw new Error("Rights evidence URL must be 2,000 characters or fewer.");
       if (cleanDeclaration.length < 40 || cleanDeclaration.length > 5000) throw new Error("Please provide a rights declaration of 40 to 5,000 characters.");
       if (!confirmRights) throw new Error("Confirm that you have the right to submit and share this book.");
       if (rightsType !== "original_work" && !isHttpUrl(cleanEvidence)) {
