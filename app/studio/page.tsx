@@ -572,7 +572,7 @@ export default function PdfStudioPage() {
       .tool-card small{color:var(--teal);font-size:11px}.tool-card small.ready{color:#9ee7c5}
       .studio-footer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #ffffff1b;padding-top:24px;color:var(--muted);font-size:13px}
       .text-button{border:0;background:transparent;color:var(--teal);font:inherit;text-decoration:underline;cursor:pointer}
-      @media(max-width:760px){.studio{width:calc(100% - 28px)}.studio-top{height:auto;min-height:68px;flex-wrap:wrap;gap:12px;padding:14px 0}.studio-top nav{width:100%;justify-content:space-between;gap:8px;font-size:13px}.studio-hero{padding:42px 0 20px}.studio-upload,.studio-workspace,.studio-preview{padding:18px}.tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tool-card{padding:15px}.tool-card p{min-height:90px}.studio-preview iframe{height:60vh}}
+      @media(max-width:760px){.studio{width:calc(100% - 28px)}.studio-top{height:auto;min-height:68px;flex-wrap:wrap;gap:12px;padding:14px 0}.studio-top nav{width:100%;justify-content:space-between;gap:8px;font-size:13px}.studio-top nav a,.studio-top nav span{min-height:44px;display:flex;align-items:center}.studio-hero{padding:42px 0 20px}.studio-upload,.studio-workspace,.studio-preview{padding:18px}.tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tool-card{padding:15px}.tool-card p{min-height:90px}.studio-preview iframe{height:60vh}}
       @media(max-width:420px){.studio-footer{flex-direction:column}.studio-file-row{align-items:flex-start;flex-direction:column}.studio-file-actions{justify-content:flex-start}}
       @media(prefers-reduced-motion:reduce){.studio-spinner{animation:none}}
     `}</style>
