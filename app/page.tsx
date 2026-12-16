@@ -8,13 +8,13 @@ import { useLanguage } from "@/components/language-provider";
 import { AccountLink } from "@/components/account-link";
 
 type Category = { id: string; slug: string; name: Record<string, string>; icon: string | null; sort_order: number };
-type Book = { id: string; title: string; author_name: string | null; language_code: string; category_id: string | null; slug: string | null; allow_translation: boolean };
+type Book = { id: string; title: string; author_name: string | null; language_code: string; category_id: string | null; slug: string | null; cover_path: string | null; allow_translation: boolean };
 
 type InterfaceLanguageCode = (typeof languageOptions)[number]["code"];
 
 const copy: Record<InterfaceLanguageCode, Record<string, string>> = {
-  en: { discover:"Discover", categories:"Categories", about:"About", signin:"Sign in", badge:"A WORLD OF KNOWLEDGE, WITHOUT BORDERS", lead:"Every book opens a new universe.", intro:"Explore stories, ideas, and knowledge from around the world. A growing library made for every curious mind.", search:"Search books, authors, subjects...", explore:"Explore the library", collection:"A universe of ideas", sub:"Discover books shared with permission and care.", all:"All categories", empty:"The library is growing. Check back soon for new books.", mission:"A library for everyone", missionText:"Biblora is a free, multilingual library. Books are shared only after rights and permission checks.", read:"Read book", translating:"Translation available", chooseLanguage:"Choose language", languageNote:"The interface language is suggested from your region and device. You can change it any time.", details:"Book details", myLibrary:"My library" },
-  bn: { discover:"আবিষ্কার", categories:"বিভাগ", about:"পরিচিতি", signin:"সাইন ইন", badge:"সীমানাহীন জ্ঞানের এক পৃথিবী", lead:"প্রতিটি বই খুলে দেয় নতুন এক মহাবিশ্ব।", intro:"বিশ্বের নানা প্রান্তের গল্প, ধারণা ও জ্ঞান আবিষ্কার করুন। প্রতিটি কৌতূহলী মনের জন্য একটি সমৃদ্ধ লাইব্রেরি।", search:"বই, লেখক বা বিষয় খুঁজুন...", explore:"লাইব্রেরি ঘুরে দেখুন", collection:"ধারণার এক মহাবিশ্ব", sub:"অনুমতি ও যত্নের সঙ্গে শেয়ার করা বই আবিষ্কার করুন।", all:"সব বিভাগ", empty:"লাইব্রেরি সমৃদ্ধ হচ্ছে। নতুন বইয়ের জন্য আবার আসুন।", mission:"সবার জন্য একটি লাইব্রেরি", missionText:"বিবলোরার বইগুলো অধিকার ও অনুমতি যাচাইয়ের পর প্রকাশ করা হয়।", read:"বই পড়ুন", translating:"অনুবাদ সুবিধা", chooseLanguage:"ভাষা নির্বাচন", languageNote:"আপনার অঞ্চল ও ডিভাইস অনুযায়ী ভাষা সাজেস্ট করা হয়েছে। যেকোনো সময় বদলাতে পারবেন।", details:"বইয়ের বিস্তারিত", myLibrary:"আমার লাইব্রেরি" },
+  en: { discover:"Discover", categories:"Categories", about:"About", signin:"Sign in", badge:"A WORLD OF KNOWLEDGE, WITHOUT BORDERS", lead:"Every book opens a new universe.", intro:"Explore stories, ideas, and knowledge from around the world. A growing library made for every curious mind.", search:"Search books, authors, subjects...", explore:"Explore the library", collection:"A universe of ideas", sub:"Discover books shared with permission and care.", all:"All categories", empty:"The library is growing. Check back soon for new books.", mission:"A library for everyone", missionText:"Biblora is a free, multilingual library. Books are shared only after rights and permission checks.", read:"Read book", translating:"Translation available", chooseLanguage:"Choose language", languageNote:"The interface language is suggested from your region and device. You can change it any time.", details:"Book details", myLibrary:"My library", contribute:"Share a book" },
+  bn: { discover:"আবিষ্কার", categories:"বিভাগ", about:"পরিচিতি", signin:"সাইন ইন", badge:"সীমানাহীন জ্ঞানের এক পৃথিবী", lead:"প্রতিটি বই খুলে দেয় নতুন এক মহাবিশ্ব।", intro:"বিশ্বের নানা প্রান্তের গল্প, ধারণা ও জ্ঞান আবিষ্কার করুন। প্রতিটি কৌতূহলী মনের জন্য একটি সমৃদ্ধ লাইব্রেরি।", search:"বই, লেখক বা বিষয় খুঁজুন...", explore:"লাইব্রেরি ঘুরে দেখুন", collection:"ধারণার এক মহাবিশ্ব", sub:"অনুমতি ও যত্নের সঙ্গে শেয়ার করা বই আবিষ্কার করুন।", all:"সব বিভাগ", empty:"লাইব্রেরি সমৃদ্ধ হচ্ছে। নতুন বইয়ের জন্য আবার আসুন।", mission:"সবার জন্য একটি লাইব্রেরি", missionText:"বিবলোরার বইগুলো অধিকার ও অনুমতি যাচাইয়ের পর প্রকাশ করা হয়।", read:"বই পড়ুন", translating:"অনুবাদ সুবিধা", chooseLanguage:"ভাষা নির্বাচন", languageNote:"আপনার অঞ্চল ও ডিভাইস অনুযায়ী ভাষা সাজেস্ট করা হয়েছে। যেকোনো সময় বদলাতে পারবেন।", details:"বইয়ের বিস্তারিত", myLibrary:"আমার লাইব্রেরি", contribute:"বই জমা দিন" },
   hi: { discover:"खोजें", categories:"श्रेणियाँ", about:"परिचय", signin:"साइन इन", badge:"सीमाओं से परे ज्ञान की दुनिया", lead:"हर किताब एक नया ब्रह्मांड खोलती है।", intro:"दुनिया भर की कहानियाँ, विचार और ज्ञान खोजें।", search:"किताबें, लेखक, विषय खोजें...", explore:"लाइब्रेरी देखें", collection:"विचारों का संसार", sub:"अनुमति के साथ साझा की गई किताबें खोजें।", all:"सभी श्रेणियाँ", empty:"लाइब्रेरी बढ़ रही है। जल्द फिर आएँ।", mission:"सभी के लिए लाइब्रेरी", missionText:"किताबें अधिकार और अनुमति की जाँच के बाद ही साझा होती हैं।", read:"किताब पढ़ें", translating:"अनुवाद उपलब्ध", chooseLanguage:"भाषा चुनें", languageNote:"भाषा आपके क्षेत्र और डिवाइस के आधार पर सुझाई गई है।" },
   ur: { discover:"دریافت", categories:"زمرے", about:"تعارف", signin:"سائن اِن", badge:"سرحدوں سے آزاد علم کی دنیا", lead:"ہر کتاب ایک نئی کائنات کھولتی ہے۔", intro:"دنیا بھر کی کہانیاں، خیالات اور علم دریافت کریں۔", search:"کتابیں، مصنفین، موضوعات تلاش کریں...", explore:"لائبریری دیکھیں", collection:"خیالات کی دنیا", sub:"اجازت کے ساتھ شیئر کی گئی کتابیں دریافت کریں۔", all:"تمام زمرے", empty:"لائبریری بڑھ رہی ہے۔ جلد واپس آئیں۔", mission:"سب کے لیے لائبریری", missionText:"کتابیں حقوق اور اجازت کی جانچ کے بعد شائع ہوتی ہیں۔", read:"کتاب پڑھیں", translating:"ترجمہ دستیاب", chooseLanguage:"زبان منتخب کریں", languageNote:"زبان آپ کے علاقے اور ڈیوائس سے تجویز کی گئی ہے۔" },
   ar: { discover:"اكتشف", categories:"الفئات", about:"حول", signin:"تسجيل الدخول", badge:"عالم من المعرفة بلا حدود", lead:"كل كتاب يفتح عالماً جديداً.", intro:"اكتشف القصص والأفكار والمعرفة من جميع أنحاء العالم.", search:"ابحث عن الكتب والمؤلفين والموضوعات...", explore:"استكشف المكتبة", collection:"عالم من الأفكار", sub:"اكتشف الكتب المشتركة بإذن.", all:"كل الفئات", empty:"المكتبة تنمو. عُد قريباً.", mission:"مكتبة للجميع", missionText:"لا تُنشر الكتب إلا بعد مراجعة الحقوق والأذونات.", read:"اقرأ الكتاب", translating:"الترجمة متاحة", chooseLanguage:"اختر اللغة", languageNote:"تم اقتراح اللغة حسب منطقتك وجهازك." },
@@ -69,7 +69,7 @@ export default function Home() {
     const timer = window.setTimeout(async () => {
       let request = supabase
         .from("books")
-        .select("id,title,author_name,language_code,category_id,slug,allow_translation", { count: "exact" })
+        .select("id,title,author_name,language_code,category_id,slug,cover_path,allow_translation", { count: "exact" })
         .eq("status", "approved");
 
       if (selected !== "all") request = request.eq("category_id", selected);
@@ -107,7 +107,7 @@ export default function Home() {
   return <main><div className="shell">
     <header className="top">
       <Link href="/" className="brand">biblora<span>.</span></Link>
-      <nav className="nav"><a href="#discover">{t.discover}</a><a href="#categories">{t.categories}</a><a href="#about">{t.about}</a><Link href="/studio">PDF Studio</Link></nav>
+      <nav className="nav"><a href="#discover">{t.discover}</a><a href="#categories">{t.categories}</a><a href="#about">{t.about}</a><Link href="/submit">{t.contribute}</Link><Link href="/studio">PDF Studio</Link></nav>
       <div className="actions">
         <label className="sr-only" htmlFor="language-select">{t.chooseLanguage}</label>
         <select id="language-select" className="language-select" value={language} onChange={(event) => setLanguage(event.target.value as LanguageCode)}>
@@ -150,11 +150,15 @@ export default function Home() {
         </label>
         <span className="muted" style={{alignSelf:"end",fontSize:13}}>{totalBooks} {catalogueText.results}</span>
       </div>
-      {loading ? <p className="muted">Loading…</p> : loadError ? <div role="alert" className="muted"><p>{loadError}</p><button className="btn primary" onClick={() => setReloadKey((current) => current + 1)}>{catalogueText.retry}</button></div> : <div className="books">{visible.map((book) => <article className="book" key={book.id}>
-        <small>{book.language_code.toUpperCase()}</small><h3>{book.title}</h3><p className="muted">{book.author_name || "Unknown author"}</p>
-        {book.allow_translation && <p className="translation-chip">{t.translating}</p>}
-        <div className="book-action-row"><Link className="btn book-details" href={"/books/" + book.id}>{t.details}</Link><Link className="btn primary book-read" href={"/read/" + book.id}>{t.read}</Link></div>
-      </article>)}</div>}
+      {loading ? <p className="muted">Loading…</p> : loadError ? <div role="alert" className="muted"><p>{loadError}</p><button className="btn primary" onClick={() => setReloadKey((current) => current + 1)}>{catalogueText.retry}</button></div> : <div className="books">{visible.map((book) => {
+        const coverUrl = book.cover_path ? supabase.storage.from("book-covers").getPublicUrl(book.cover_path).data.publicUrl : "";
+        return <article className="book" key={book.id}>
+          {coverUrl ? <img className="book-card-cover" src={coverUrl} alt={book.title + " cover"} loading="lazy" /> : <div className="book-card-cover book-card-cover-placeholder" aria-hidden="true"><span>Biblora</span><strong>{book.language_code.toUpperCase()}</strong></div>}
+          <small>{book.language_code.toUpperCase()}</small><h3>{book.title}</h3><p className="muted">{book.author_name || "Unknown author"}</p>
+          {book.allow_translation && <p className="translation-chip">{t.translating}</p>}
+          <div className="book-action-row"><Link className="btn book-details" href={"/books/" + book.id}>{t.details}</Link><Link className="btn primary book-read" href={"/read/" + book.id}>{t.read}</Link></div>
+        </article>;
+      })}</div>}
       {!loading && !loadError && visible.length === 0 && <p className="muted">{t.empty}</p>}
       {!loading && !loadError && totalBooks > pageSize && <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:16,marginTop:24}}>
         <button className="btn" disabled={page === 0} onClick={() => setPage((current) => Math.max(0, current - 1))}>{catalogueText.previous}</button>
