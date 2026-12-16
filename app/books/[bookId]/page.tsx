@@ -22,6 +22,7 @@ type Book = {
   rights_type: string;
   rights_declaration: string | null;
   allow_translation: boolean;
+  allow_download: boolean;
   created_at: string;
 };
 type Category = { name: Record<string, string>; slug: string };
@@ -29,7 +30,7 @@ type Category = { name: Record<string, string>; slug: string };
 const labels = {
   en: {
     back: "Back to library", loading: "Loading book details…", unavailable: "This book is not available.",
-    retry: "Try again", read: "Read book", about: "About this book", details: "Book details",
+    retry: "Try again", read: "Read book", download: "Download PDF", about: "About this book", details: "Book details",
     author: "Author", publisher: "Publisher", language: "Language", country: "Country/region",
     category: "Category", pages: "Pages", fileSize: "File size", isbn: "ISBN",
     rights: "Rights category", declaration: "Rights declaration", translation: "Translation",
@@ -39,7 +40,7 @@ const labels = {
   },
   bn: {
     back: "লাইব্রেরিতে ফিরুন", loading: "বইয়ের তথ্য লোড হচ্ছে…", unavailable: "বইটি পাওয়া যাচ্ছে না।",
-    retry: "আবার চেষ্টা করুন", read: "বই পড়ুন", about: "বইটি সম্পর্কে", details: "বইয়ের তথ্য",
+    retry: "আবার চেষ্টা করুন", read: "বই পড়ুন", download: "PDF ডাউনলোড", about: "বইটি সম্পর্কে", details: "বইয়ের তথ্য",
     author: "লেখক", publisher: "প্রকাশক", language: "ভাষা", country: "দেশ/অঞ্চল",
     category: "বিভাগ", pages: "পৃষ্ঠা সংখ্যা", fileSize: "ফাইলের আকার", isbn: "ISBN",
     rights: "অধিকারের ধরন", declaration: "অধিকারসংক্রান্ত ঘোষণা", translation: "অনুবাদ",
@@ -89,7 +90,7 @@ export default function BookDetailsPage() {
     void (async () => {
       try {
         const { data, error } = await supabase.from("books")
-          .select("id,title,description,author_name,publisher_name,language_code,country_code,category_id,cover_path,page_count,file_size_bytes,isbn,rights_type,rights_declaration,allow_translation,created_at")
+          .select("id,title,description,author_name,publisher_name,language_code,country_code,category_id,cover_path,page_count,file_size_bytes,isbn,rights_type,rights_declaration,allow_translation,allow_download,created_at")
           .eq("id", bookId)
           .eq("status", "approved")
           .maybeSingle();
@@ -169,7 +170,10 @@ export default function BookDetailsPage() {
         <h1 className="reader-title">{book.title}</h1>
         <p className="muted">{book.author_name || t.unknown}</p>
       </div>
-      <Link className="btn primary" href={"/read/" + book.id}>{t.read}</Link>
+      <div className="book-detail-actions">
+        <Link className="btn primary" href={"/read/" + book.id}>{t.read}</Link>
+        {book.allow_download && <a className="btn book-details" href={"/api/books/" + book.id + "/pdf?download=1"}>{t.download}</a>}
+      </div>
     </header>
 
     <section className="book-detail-layout">
