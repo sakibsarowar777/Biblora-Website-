@@ -565,9 +565,9 @@ export default function AdminDashboard({ userId }: Props) {
                 <label>Rights declaration<textarea rows={4} maxLength={5000} value={editDeclaration} onChange={(event) => setEditDeclaration(event.target.value)} disabled={busy} /></label>
 
                 <div className="admin-permissions">
-                  <label><input type="checkbox" checked={allowDownload} onChange={(event) => setAllowDownload(event.target.checked)} disabled={busy} /> Show a direct PDF download link after approval</label>
-                  <label><input type="checkbox" checked={allowTranslation} onChange={(event) => setAllowTranslation(event.target.checked)} disabled={busy} /> Allow community translation after approval</label>
-                  <small>Only enable these after checking the exact rights or licence terms. The download toggle controls Biblora's direct download link; it is not DRM or copy protection for a PDF that readers can already view. Public-domain works may be translation-eligible under Biblora's rights rules.</small>
+                  <label><input type="checkbox" checked={allowDownload} onChange={(event) => setAllowDownload(event.target.checked)} disabled={busy || (selected.status !== "pending" && selected.status !== "approved")} /> Show a direct PDF download link after approval</label>
+                  <label><input type="checkbox" checked={allowTranslation} onChange={(event) => setAllowTranslation(event.target.checked)} disabled={busy || (selected.status !== "pending" && selected.status !== "approved")} /> Allow community translation after approval</label>
+                  <small>Only enable these after checking the exact rights or licence terms. For pending books, the selections apply when you approve and publish. For already published books, use Save metadata changes to update them. The download toggle controls Biblora's direct download link; it is not DRM or copy protection for a PDF that readers can already view. Public-domain works may be translation-eligible under Biblora's rights rules.</small>
                 </div>
 
                 <button type="button" className="btn" onClick={() => void saveMetadata()} disabled={busy}>Save metadata changes</button>
