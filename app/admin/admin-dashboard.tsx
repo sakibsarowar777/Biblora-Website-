@@ -137,10 +137,6 @@ export default function AdminDashboard({ userId }: Props) {
       setBooks(nextBooks);
       setCategories((categoryResult.data ?? []) as Category[]);
       setProfileNames(nextNames);
-      if (selected) {
-        const freshSelected = nextBooks.find((book) => book.id === selected.id);
-        setSelected(freshSelected ?? null);
-      }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "The book queue could not be loaded.");
     } finally {
@@ -259,8 +255,21 @@ export default function AdminDashboard({ userId }: Props) {
       if (updateError) throw new Error(updateError.message);
       if (!data) throw new Error("No book record was updated. Refresh and try again.");
       setMessage("Book details saved.");
+      setSelected({
+        ...selected,
+        title: cleanTitle,
+        description: editDescription.trim() || null,
+        author_name: editAuthor.trim() || null,
+        publisher_name: editPublisher.trim() || null,
+        language_code: editLanguage.trim(),
+        country_code: country || null,
+        category_id: editCategory || null,
+        isbn: editIsbn.trim() || null,
+        rights_type: editRightsType,
+        rights_evidence_url: editEvidence.trim() || null,
+        rights_declaration: cleanDeclaration,
+      });
       await refreshData();
-      setSelected((current) => current ? { ...current, title: cleanTitle } : current);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Book details could not be saved.");
     } finally {
