@@ -10,28 +10,34 @@ export function AccountLink({ signedInLabel, signedOutLabel }: AccountLinkProps)
   const supabase = useMemo(() => createClient(), []);
   const [signedIn, setSignedIn] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    async function syncAccount(userId: string | null) {
-      setSignedIn(Boolean(userId));
-      setIsAdmin(false);
-      if (!userId) return;
-      const { data } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
-      if (active) setIsAdmin(data?.role === "admin");
-    }
-
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      void syncAccount(session?.user.id ?? null);
+      if (!active) return;
+      setUserId(session?.user.id ?? null);
     });
     void supabase.auth.getUser().then(({ data }) => {
-      void syncAccount(data.user?.id ?? null);
+      if (active) setUserId(data.user?.id ?? null);
     });
     return () => {
       active = false;
       listener.subscription.unsubscribe();
     };
   }, [supabase]);
+
+  useEffect(() => {
+    let active = true;
+    setSignedIn(Boolean(userId));
+    setIsAdmin(false);
+    if (!userId) return () => { active = false; };
+    void supabase.from("profiles").select("role").eq("id", userId).maybeSingle()
+      .then(({ data }) => {
+        if (active) setIsAdmin(data?.role === "admin");
+      });
+    return () => { active = false; };
+  }, [supabase, userId]);
 
   return <>
     {signedIn && isAdmin && <Link className="btn admin-nav-link" href="/admin">Admin</Link>}
