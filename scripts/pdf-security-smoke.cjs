@@ -49,6 +49,23 @@ async function main() {
     ]);
     assert.ok(checkStatus === 0 || checkStatus === 3, "encrypted file should pass password validation");
 
+    const plainPasswordStatus = qpdf.callMain(["--requires-password", paths[0]]);
+    assert.equal(plainPasswordStatus, 2, "unencrypted PDF should report that no password is needed");
+    const missingPasswordStatus = qpdf.callMain(["--requires-password", paths[1]]);
+    assert.equal(missingPasswordStatus, 0, "encrypted PDF should request a password when none is supplied");
+    const correctPasswordStatus = qpdf.callMain([
+      "--password=reader-password-2026",
+      "--requires-password",
+      paths[1],
+    ]);
+    assert.equal(correctPasswordStatus, 3, "correct current password should be accepted");
+    const invalidPasswordStatus = qpdf.callMain([
+      "--password=definitely-wrong",
+      "--requires-password",
+      paths[1],
+    ]);
+    assert.equal(invalidPasswordStatus, 0, "wrong current password should still require a password");
+
     const wrongPasswordStatus = qpdf.callMain([
       "--password=definitely-wrong",
       "--decrypt",
