@@ -55,7 +55,7 @@ export function addImagesToQueue(current: File[], incoming: File[]): FileQueueRe
   const images = incoming.filter((file) => {
     const type = file.type.toLowerCase();
     return type === "image/jpeg" || type === "image/png" ||
-      /\\.jpe?g$/i.test(file.name) || /\\.png$/i.test(file.name);
+      /\.jpe?g$/i.test(file.name) || /\.png$/i.test(file.name);
   });
   const valid = images.filter((file) => file.size > 0);
   let error = "";
