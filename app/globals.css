@@ -415,3 +415,12 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offse
  .admin-decision-actions{display:grid}
  .admin-decision-actions .btn{width:100%}
 }
+
+
+/* Approved book cover artwork */
+.book-card-cover{display:block;width:100%;aspect-ratio:3/4;max-height:270px;object-fit:cover;object-position:center;background:#101a2b;border-radius:3px;margin:0 0 14px;border:1px solid #ffffff18}
+.book-card-cover-placeholder{display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:20px;color:var(--teal);font:600 22px Georgia,serif;background:radial-gradient(circle at 50% 40%,#39405f,#111a2b 68%,#090d1f)}
+.book-card-cover-placeholder strong{font:700 12px system-ui,sans-serif;letter-spacing:.16em}
+.book-cover-placeholder img{display:block;width:100%;height:100%;min-height:inherit;object-fit:cover;border-radius:inherit}
+.admin-nav-link{border-color:#80e7d766;color:var(--teal)}
+@media(max-width:680px){.book-card-cover{max-height:none}}
