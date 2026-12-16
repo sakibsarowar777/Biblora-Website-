@@ -1,6 +1,6 @@
 # Biblora implementation status and delivery order
 
-Last audited: 2026-12-15
+Last audited: 2026-12-17
 Repository: https://github.com/sakibsarowar777/Biblora-Website-
 
 This is a code audit, not a claim that every feature has been tested in a browser or on a device.
@@ -15,7 +15,7 @@ This is a code audit, not a claim that every feature has been tested in a browse
 - Reader route calls a server translation endpoint page by page. It loads and saves per-user bookmarks and reading progress using the existing `bookmarks` and `reading_progress` tables, restores the saved page, supports previous/next/direct page-number navigation, and directs the PDF frame to the selected page. Browser/device and real-user testing are still outstanding.
 - Translation API enforces sign-in, approved-book visibility, rights eligibility, 50 MB PDF size limit, a daily new-page quota RPC, and per-user translation page cache.
 - PDF Studio now processes files in the browser using `pdf-lib` 1.17.1. Available local operations: merge up to 20 PDFs; extract page ranges; delete selected pages; reorder every page; rotate selected pages; add text and watermark overlays; create PDFs from JPG/PNG images or Latin/Western text; and re-save PDFs using object streams. Per-file processing is limited to 50 MB, combined input to 100 MB, and output to 500 pages. The files are not uploaded by these operations.
-- PDF Studio limitations: structural optimization is not image/scanned-page recompression and may not shrink a file; overlay/text creation uses built-in Western/Latin fonts; password-protected PDF handling, OCR, PDF-to-image/text export, precise content editing/cropping, and AI translation remain unavailable or in development. The translation engine is not connected.
+- PDF Studio limitations: Crop changes only the visible Crop Box and does not erase hidden content; highlight is page-wide, not text-selection based; text overlays use built-in Western/Latin fonts; signature stamp is an image, not a certificate-backed signature; structural optimization does not recompress scans/photos. Original-text editing, standalone OCR, PDF-to-Word/Excel, PDF-to-image/text export, password protection, secure redaction, Unicode font embedding and AI translation remain unavailable. The translation engine is not connected.
 - Offline Vault stores user-selected PDFs encrypted in browser IndexedDB using Web Crypto AES-GCM.
 - PWA manifest and service worker exist. Current service worker caches the shell and same-origin static assets; API routes are excluded.
 - Separate FastAPI + llama.cpp translation-engine source and Docker Compose are present. Model files download on the engine host at first start; they are not in the website bundle or Git repository.
@@ -34,11 +34,17 @@ This is a code audit, not a claim that every feature has been tested in a browse
 5. PDF Studio has working browser-local operations for merge, extract/delete/reorder/rotate pages, text/watermark overlays, image/text-to-PDF creation and structural optimization. True scan/image compression, OCR, PDF-to-image/text export, password protection, precise editing and AI translation are still pending.
 6. The service worker's offline behavior is limited to the app shell/static assets; it does not provide an offline copy of the entire catalogue or PDFs.
 7. The 2B Android model is not suitable as a universal 4 GB RAM baseline. The 4 GB path needs lightweight local tools and a separately validated compact model or explicit-consent remote translation.
-8. A Vercel production deployment could not be resolved as linked to this GitHub repository in the latest deployment lookup. Deployment linkage and production URL must be reconciled before release.
+8. Browser-level drag-and-drop and mobile file-picker interactions still need manual checks on real desktop and Android/iOS devices; static route responses and CI cannot prove touch/browser download behavior.
 
 ## Work completed during implementation passes
 
 - Created GitHub tracking issue #1 for the full delivery roadmap.
+- Centralized PDF and image queue validation so desktop drop and file-picker input share the same limits, duplicate handling, and error messages. The PDF queue enforces the 20-file, 50 MB/file and 100 MB combined limits; image queue enforces 100 files and 100 MB combined.
+- Added PDF output verification: each Studio operation reopens its generated PDF, checks its PDF header/catalog and page count, and only then exposes it as the downloadable current file.
+- Hardened PDF form filling to reject unknown/unsupported fields as one failed operation instead of silently returning a partially filled result. Blank page selections now fail rather than implicitly applying to every page.
+- Hardened text wrapping for long unbroken words, prevented silent text-note truncation, added note fit checks, and scaled/rejected watermark text that cannot fit safely.
+- Added \`npm run test:pdf-studio\` and GitHub Actions coverage. On commit \`e4635b710150ce6b78cdb0ba27a4c35c4ee631c9\`, production build/TypeScript and all 21 PDF Studio regression test groups passed on Node.js 22.
+- Added README and \`docs/PDF-STUDIO-QA.md\` documentation for Studio capabilities, constraints, test coverage, and remaining manual device verification.
 - Added server-side catalogue search, language filtering, sorting, pagination and a recoverable load-error state to the homepage. This code has been committed but still requires a clean build and live Supabase verification.
 - Added reader bookmark toggle and authenticated reading-progress restore/autosave using existing RLS-protected tables. The reader description is displayed when present, the PDF frame follows reader page controls, and direct page-number navigation is available. No database schema or RLS policy was changed.
 - Hardened bookmark/progress save error handling and added responsive reader progress styling.
@@ -53,9 +59,14 @@ This is a code audit, not a claim that every feature has been tested in a browse
 
 ## PDF Studio verification and remaining work
 
-- The Studio web bundle compiles and passes TypeScript in GitHub Actions. Runtime tests with real user PDFs, unusually large files, malformed documents, mobile low-memory devices, and browser download behavior are still required.
-- OCR, scan/image recompression, PDF page-to-image/text export, password protection/unlock, Unicode font embedding, precise content editing/cropping, signatures and AI translation are not delivered by this batch.
-- The current “Optimize” operation rewrites the PDF using object streams only. It does not re-encode embedded images, and it reports the resulting size so users can compare.
+- The current PDF Studio production build and TypeScript check pass in GitHub Actions.
+- \`npm run test:pdf-studio\` has 21 passing regression test groups using generated PDF/image/form fixtures. It verifies page counts and reopens every generated result before comparing expected page count and selected document properties.
+- Automated coverage includes queue filtering/limits/deduplication, image queue limits, merge, extract, delete, reorder, duplicate, rotate, Crop Box, reverse, watermark, text note, text box, all vector shapes, image stamp, page numbers, highlight band, metadata, structural optimization, images-to-PDF, multi-page text-to-PDF, form inspect/fill/flatten, malformed input/output and page limits.
+- Desktop drag-and-drop and mobile file-picker behavior are implemented in the UI, but event-level interaction and visual layout checks on actual browsers/devices remain manual release checks.
+- Generated-fixture tests do not guarantee compatibility with every customer PDF, unusual PDF producer, scanned image, font encoding, protected document, or damaged file.
+- OCR, scan/image recompression, PDF-to-image/text export, password protection/unlock, Unicode font embedding, original-text editing, secure redaction, and AI translation are not delivered in this batch.
+- Crop modifies the visible Crop Box; it is not secure redaction and does not delete the underlying content. The signature stamp is an image placement, not a cryptographic digital signature.
+- The “Optimize” operation rewrites the PDF using object streams only. It does not re-encode embedded images and reports the output size so users can compare.
 
 ## Remaining verification for account and reader
 
