@@ -250,6 +250,8 @@ export default function AdminDashboard({ userId }: Props) {
         rights_type: editRightsType,
         rights_evidence_url: editEvidence.trim() || null,
         rights_declaration: cleanDeclaration,
+        allow_download: selected.status === "approved" ? allowDownload : false,
+        allow_translation: selected.status === "approved" ? allowTranslation : false,
       }).eq("id", selected.id).select("id").maybeSingle();
 
       if (updateError) throw new Error(updateError.message);
