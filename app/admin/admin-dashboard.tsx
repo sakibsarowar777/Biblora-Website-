@@ -416,13 +416,13 @@ export default function AdminDashboard({ userId }: Props) {
     setError("");
     setMessage("");
     setPreviewUrl("");
+    setSelected(book);
     setBusy(true);
     try {
       const { data, error: signedUrlError } = await supabase.storage
         .from("book-files")
         .createSignedUrl(book.pdf_path, 300);
       if (signedUrlError || !data?.signedUrl) throw new Error(signedUrlError?.message || "A temporary PDF preview link could not be created.");
-      setSelected(book);
       setPreviewUrl(data.signedUrl);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "PDF preview could not be opened.");
