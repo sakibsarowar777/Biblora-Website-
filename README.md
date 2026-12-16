@@ -49,6 +49,13 @@ Current local operations:
 
 The upload zone accepts drag-and-drop on desktop and the file picker on mobile. The PDF queue allows up to 20 files, 50 MB per PDF and 100 MB combined. Image-to-PDF accepts up to 100 JPG/PNG files and 100 MB combined. Stamp images are limited to 15 MB. Generated outputs are reopened and checked for a valid PDF structure and matching page count before they are exposed as the result.
 
+- **Reliable local PDF opening:** the Studio preview uses PDF.js canvas rendering rather than relying on the device's built-in PDF iframe viewer. It includes page navigation, zoom and a password prompt for password-protected PDFs.
+- **PDF security tools:** use the current password you already know to decrypt a PDF into a separate local copy; protect a PDF with AES-256 using different reader and owner passwords; configure printing, copying and modification permissions; or ask QPDF to normalize/recover certain damaged PDF structures.
+- QPDF security and repair operations run in a separate browser worker and are capped at 20 MB per file to reduce memory pressure on phones. The other Studio operations retain their existing 50 MB per-file limit.
+- PDF passwords and document bytes are processed in the browser and are not sent to Biblora servers. Unlock does not guess passwords, crack encryption or bypass DRM/certificate protections.
+- PDF permission flags depend on the reader application and are not DRM or a guarantee against copying. Rewriting a digitally signed PDF can invalidate its signature. Repair cannot recreate missing page data or guarantee every damaged or unusual PDF can be opened.
+- At installation, the project copies the matching PDF.js worker and QPDF WebAssembly runtime from the pinned package versions into public/ so they can load in the browser.
+
 Run the regression suite with:
 
 ```sh
