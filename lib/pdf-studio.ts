@@ -124,9 +124,15 @@ async function loadPdf(file: File) {
       updateMetadata: false,
       ignoreEncryption: false,
     });
-  } catch {
+  } catch (caught) {
+    const detail = caught instanceof Error ? caught.message.toLowerCase() : "";
+    if (/encrypt|password|security handler/.test(detail)) {
+      throw new Error(
+        file.name + " is encrypted. Open the preview and enter its current password, then choose PDF Security → Unlock with password before using editing tools. Biblora cannot guess or bypass an unknown password.",
+      );
+    }
     throw new Error(
-      file.name + " could not be opened. It may be damaged, unsupported, or password-protected. Password-protected PDFs are not processed by this Studio build.",
+      file.name + " could not be opened for editing. It may be damaged or use a PDF feature this editor does not support. Try PDF Security → Repair / normalize, or open the preview to check whether the pages can still be read.",
     );
   }
   const pageCount = document.getPageCount();
