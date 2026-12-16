@@ -33,6 +33,8 @@ Biblora is a free multilingual book library. This repository contains the Next.j
 
 **Release caveat:** no real user account or customer PDF existed during implementation. CI verifies compilation and the existing PDF Studio regression suite, but the complete upload → review → publish workflow still needs one real owner account, one test contributor account, and a rights-cleared test PDF to be exercised end-to-end before declaring it fully user-verified.
 
+Use [docs/BOOK-PUBLISHING-QA.md](docs/BOOK-PUBLISHING-QA.md) for the manual upload, privacy, approval, rejection and removal checklist.
+
 ## Browser-local PDF Studio
 
 The web PDF Studio uses the pinned `pdf-lib` 1.17.1 package to process selected files in the browser. PDF and image inputs for these tools stay in the current browser; they are not uploaded to Biblora.
