@@ -163,6 +163,7 @@ function PdfFlowPage({
 
   useEffect(() => {
     if (!inRange || !canvasRef.current || !rootElement) return;
+    const scrollRoot = rootElement;
     let cancelled = false;
     let renderTask: RenderTask | null = null;
 
@@ -172,7 +173,7 @@ function PdfFlowPage({
         if (cancelled || !canvasRef.current) return;
         const base = page.getViewport({ scale: 1, rotation });
         setAspect(base.width / Math.max(1, base.height));
-        const availableWidth = Math.max(260, rootElement.clientWidth - 42);
+        const availableWidth = Math.max(260, scrollRoot.clientWidth - 42);
         const fitScale = availableWidth / base.width;
         const scale = clamp(fitScale * zoom, 0.35, 2.8);
         const requestedRatio = Math.min(1.25, window.devicePixelRatio || 1);
@@ -308,7 +309,7 @@ export default function PdfCanvasPreview({ file, onDocumentLoaded }: Props) {
             ? "That password did not work. Check it and try again."
             : "This PDF needs its current password before it can be opened.");
         };
-        const document = await task.promise;
+        const document = await task.promise as unknown as PdfDocument;
         if (cancelled) {
           await document.destroy();
           return;
