@@ -505,7 +505,7 @@ export default function AdminDashboard({ userId }: Props) {
           ) : (
             <div className="admin-book-list">
               {visibleBooks.map((book) => (
-                <button key={book.id} type="button" className={"admin-book-row" + (selected?.id === book.id ? " selected" : "")} onClick={() => { setSelected(book); setError(""); setMessage(""); }}>
+                <button key={book.id} type="button" disabled={busy} className={"admin-book-row" + (selected?.id === book.id ? " selected" : "")} onClick={() => { setSelected(book); setError(""); setMessage(""); }}>
                   <span className="admin-cover-fallback" aria-hidden="true">B</span>
                   <span className="admin-book-summary">
                     <strong>{book.title}</strong>
