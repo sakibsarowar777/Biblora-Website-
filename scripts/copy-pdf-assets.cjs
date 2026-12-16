@@ -34,3 +34,18 @@ copyFirstExisting(
   path.join(publicDir, "pdf.worker.min.mjs"),
   "PDF.js rendering worker",
 );
+
+
+function copyPdfJsDirectory(sourceName, destinationName, label) {
+  const source = path.join(root, "node_modules", "pdfjs-dist", sourceName);
+  const destination = path.join(publicDir, "pdf-assets", destinationName);
+  if (!fs.existsSync(source)) {
+    throw new Error("Could not find PDF.js " + label + " at " + source);
+  }
+  fs.cpSync(source, destination, { recursive: true });
+  process.stdout.write("Copied PDF.js " + label + " to " + path.relative(root, destination) + "\\n");
+}
+
+copyPdfJsDirectory("cmaps", "cmaps", "CMaps");
+copyPdfJsDirectory("standard_fonts", "standard_fonts", "standard fonts");
+copyPdfJsDirectory("wasm", "wasm", "image decoder assets");
