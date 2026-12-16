@@ -285,6 +285,7 @@ export default function AdminDashboard({ userId }: Props) {
 
   async function approveSelected() {
     if (!selected || busy || selected.status !== "pending") return;
+    if (!window.confirm("Approve and publish “" + selected.title + "” to the public Biblora library?")) return;
     setBusy(true);
     setError("");
     setMessage("");
@@ -340,6 +341,7 @@ export default function AdminDashboard({ userId }: Props) {
       setError("Provide a rejection reason of 10 to 1,000 characters.");
       return;
     }
+    if (!window.confirm("Reject “" + selected.title + "” with the reason entered above?")) return;
     setBusy(true);
     setError("");
     setMessage("");
