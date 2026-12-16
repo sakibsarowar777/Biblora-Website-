@@ -4,6 +4,9 @@ import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import {
   addTextNote,
+  addPdfFilesToQueue,
+  addImagesToQueue,
+  verifyPdfResult,
   PDF_STUDIO_LIMITS,
   duplicatePages,
   cropPages,
@@ -140,6 +143,7 @@ export default function PdfStudioPage() {
     const url = URL.createObjectURL(activeFile);
     setPreviewUrl(url);
     setPageCount(null);
+    setFormFields([]);
     void getPdfPageCount(activeFile).then((count) => {
       if (active) setPageCount(count);
     }).catch((caught) => {
@@ -156,29 +160,10 @@ export default function PdfStudioPage() {
   }, [pageCount]);
 
   function addPdfFileList(incoming: File[]) {
-    if (!incoming.length) return;
-    const pdfs = incoming.filter((file) =>
-      file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"),
-    );
-    const sizeSafe = pdfs.filter((file) => file.size > 0 && file.size <= PDF_STUDIO_LIMITS.maxFileBytes);
-    const merged = [...files, ...sizeSafe].filter((file, index, all) =>
-      all.findIndex((candidate) =>
-        candidate.name === file.name && candidate.size === file.size && candidate.lastModified === file.lastModified,
-      ) === index,
-    );
-    if (pdfs.length !== incoming.length) setError("Non-PDF files were skipped.");
-    else if (sizeSafe.length !== pdfs.length) setError("Each PDF must be between 1 byte and 50 MB.");
-    else setError("");
-    if (merged.length > 20) {
-      setError("Keep up to 20 PDFs in the workspace. Remove a file before adding more.");
-      return;
-    }
-    if (merged.reduce((sum, file) => sum + file.size, 0) > PDF_STUDIO_LIMITS.maxCombinedBytes) {
-      setError("The PDF queue is limited to 100 MB in total.");
-      return;
-    }
-    setFiles(merged);
-    setMessage("");
+    const result = addPdfFilesToQueue(files, incoming);
+    setFiles(result.files);
+    setError(result.error);
+    if (result.files !== files) setMessage("");
   }
 
   function addPdfFiles(event: ChangeEvent<HTMLInputElement>) {
@@ -196,19 +181,18 @@ export default function PdfStudioPage() {
   function addImageFiles(event: ChangeEvent<HTMLInputElement>) {
     const incoming = Array.from(event.target.files ?? []);
     event.target.value = "";
-    const accepted = incoming.filter((file) =>
-      file.type === "image/jpeg" || file.type === "image/png" ||
-      /\.jpe?g$/i.test(file.name) || /\.png$/i.test(file.name),
-    );
-    if (accepted.length !== incoming.length) setError("Only JPG and PNG images can be added to a PDF.");
-    else setError("");
-    setImageFiles(accepted);
+    const result = addImagesToQueue(imageFiles, incoming);
+    setImageFiles(result.files);
+    setError(result.error);
+    if (result.files !== imageFiles) setMessage("");
   }
 
   function clearWorkspace() {
     if (busy) return;
     setFiles([]);
     setImageFiles([]);
+    setFormFields([]);
+    setStampFile(null);
     setPageRange("all");
     setPageOrder("");
     setError("");
@@ -228,12 +212,13 @@ export default function PdfStudioPage() {
     try {
       const original = activeFile;
       const result = await operation();
+      const verifiedPageCount = await verifyPdfResult(result);
       const name = suggestedOutputName(original?.name ?? documentTitle, suffix);
       const output = toSafeFile(result.bytes, name);
       setFiles([output]);
       setMessage(label + " complete. Your new PDF is ready in this browser.");
       setLastChange(
-        result.pageCount + " pages · " + formatBytes(output.size) +
+        verifiedPageCount + " pages · " + formatBytes(output.size) +
         (original ? " · Source " + formatBytes(original.size) : ""),
       );
     } catch (caught) {
@@ -262,10 +247,11 @@ export default function PdfStudioPage() {
     setMessage("");
     try {
       const result = await imagesToPdf(imageFiles);
+      const verifiedPageCount = await verifyPdfResult(result);
       const output = toSafeFile(result.bytes, suggestedOutputName("images", "converted"));
       setFiles([output]);
       setMessage("Image-to-PDF conversion complete. Your PDF is ready locally.");
-      setLastChange(result.pageCount + " pages · " + formatBytes(output.size));
+      setLastChange(verifiedPageCount + " pages · " + formatBytes(output.size));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not create a PDF from these images.");
     } finally {
@@ -280,10 +266,11 @@ export default function PdfStudioPage() {
     setMessage("");
     try {
       const result = await textToPdf(documentText, documentTitle);
+      const verifiedPageCount = await verifyPdfResult(result);
       const output = toSafeFile(result.bytes, suggestedOutputName(documentTitle, "created"));
       setFiles([output]);
       setMessage("Text-to-PDF creation complete. Your PDF is ready locally.");
-      setLastChange(result.pageCount + " pages · " + formatBytes(output.size));
+      setLastChange(verifiedPageCount + " pages · " + formatBytes(output.size));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not create this PDF.");
     } finally {
