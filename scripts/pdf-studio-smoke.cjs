@@ -141,9 +141,13 @@ async function main() {
       const tooMany = studio.addPdfFilesToQueue(twenty, [makeFile([99], "twenty-one.pdf", "application/pdf", 99)]);
       assert.equal(tooMany.files.length, 20);
       assert.match(tooMany.error, /up to 20/);
+      const fortyMegabytes = 40 * 1024 * 1024;
       const tooLargeCombined = studio.addPdfFilesToQueue(
-        [fakeFileWithSize("sixty-a.pdf", 60 * 1024 * 1024, "application/pdf", 1)],
-        [fakeFileWithSize("sixty-b.pdf", 60 * 1024 * 1024, "application/pdf", 2)],
+        [fakeFileWithSize("forty-a.pdf", fortyMegabytes, "application/pdf", 1)],
+        [
+          fakeFileWithSize("forty-b.pdf", fortyMegabytes, "application/pdf", 2),
+          fakeFileWithSize("forty-c.pdf", fortyMegabytes, "application/pdf", 3),
+        ],
       );
       assert.equal(tooLargeCombined.files.length, 1);
       assert.match(tooLargeCombined.error, /100 MB/);
