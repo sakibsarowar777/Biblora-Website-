@@ -57,8 +57,8 @@ This is a code audit, not a claim that every feature has been tested in a browse
 - Added PDF output verification: each Studio operation reopens its generated PDF, checks its PDF header/catalog and page count, and only then exposes it as the downloadable current file.
 - Hardened PDF form filling to reject unknown/unsupported fields as one failed operation instead of silently returning a partially filled result. Blank page selections now fail rather than implicitly applying to every page.
 - Hardened text wrapping for long unbroken words, prevented silent text-note truncation, added note fit checks, and scaled/rejected watermark text that cannot fit safely.
-- Added \`npm run test:pdf-studio\` and GitHub Actions coverage. On commit \`e4635b710150ce6b78cdb0ba27a4c35c4ee631c9\`, production build/TypeScript and all 21 PDF Studio regression test groups passed on Node.js 22.
-- Added README and \`docs/PDF-STUDIO-QA.md\` documentation for Studio capabilities, constraints, test coverage, and remaining manual device verification.
+- Added `npm run test:pdf-studio` and GitHub Actions coverage. On commit `e4635b710150ce6b78cdb0ba27a4c35c4ee631c9`, production build/TypeScript and all 21 PDF Studio regression test groups passed on Node.js 22.
+- Added README and `docs/PDF-STUDIO-QA.md` documentation for Studio capabilities, constraints, test coverage, and remaining manual device verification.
 - Added server-side catalogue search, language filtering, sorting, pagination and a recoverable load-error state to the homepage. This code has been committed but still requires a clean build and live Supabase verification.
 - Added reader bookmark toggle and authenticated reading-progress restore/autosave using existing RLS-protected tables. The reader description is displayed when present, the PDF frame follows reader page controls, and direct page-number navigation is available. No database schema or RLS policy was changed.
 - Hardened bookmark/progress save error handling and added responsive reader progress styling.
@@ -74,7 +74,7 @@ This is a code audit, not a claim that every feature has been tested in a browse
 ## PDF Studio verification and remaining work
 
 - The current PDF Studio production build and TypeScript check pass in GitHub Actions.
-- \`npm run test:pdf-studio\` has 21 passing regression test groups using generated PDF/image/form fixtures. It verifies page counts and reopens every generated result before comparing expected page count and selected document properties.
+- `npm run test:pdf-studio` has 21 passing regression test groups using generated PDF/image/form fixtures. It verifies page counts and reopens every generated result before comparing expected page count and selected document properties.
 - Automated coverage includes queue filtering/limits/deduplication, image queue limits, merge, extract, delete, reorder, duplicate, rotate, Crop Box, reverse, watermark, text note, text box, all vector shapes, image stamp, page numbers, highlight band, metadata, structural optimization, images-to-PDF, multi-page text-to-PDF, form inspect/fill/flatten, malformed input/output and page limits.
 - Desktop drag-and-drop and mobile file-picker behavior are implemented in the UI, but event-level interaction and visual layout checks on actual browsers/devices remain manual release checks.
 - Generated-fixture tests do not guarantee compatibility with every customer PDF, unusual PDF producer, scanned image, font encoding, protected document, or damaged file.
