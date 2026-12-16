@@ -546,9 +546,11 @@ export default function AdminDashboard({ userId }: Props) {
               <div className="admin-rights-box">
                 <h3>Rights evidence review</h3>
                 <p><strong>Category:</strong> {rightsLabels[selected.rights_type]}</p>
-                {selected.rights_evidence_url
+                {selected.rights_evidence_url && isHttpUrl(selected.rights_evidence_url)
                   ? <p><strong>Evidence:</strong> <a href={selected.rights_evidence_url} target="_blank" rel="noopener noreferrer">Open evidence link</a></p>
-                  : <p className="admin-warning">No external rights evidence link was supplied. Confirm that this is an original work before approval.</p>}
+                  : selected.rights_evidence_url
+                    ? <p className="admin-warning">The stored evidence URL is invalid. Replace it with a safe HTTPS/HTTP link before approval.</p>
+                    : <p className="admin-warning">No external rights evidence link was supplied. Confirm that this is an original work before approval.</p>}
                 <p className="admin-declaration">{selected.rights_declaration}</p>
                 {selected.rejection_reason && <p className="admin-warning"><strong>Previous rejection:</strong> {selected.rejection_reason}</p>}
               </div>
