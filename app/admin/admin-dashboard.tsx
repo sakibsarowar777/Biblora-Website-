@@ -486,6 +486,7 @@ export default function AdminDashboard({ userId }: Props) {
       <div className="admin-layout">
         <section className="admin-queue">
           <div className="admin-queue-heading"><h2>Submissions</h2><span>{visibleBooks.length} shown</span></div>
+          {books.length === 500 && <p className="muted" role="note">Showing the latest 500 records. Older submissions may require a future paginated view.</p>}
           <label className="admin-search">Search books, authors or submitters
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search…" />
           </label>
