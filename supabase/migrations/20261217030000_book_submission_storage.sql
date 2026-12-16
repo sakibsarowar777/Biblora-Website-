@@ -1,4 +1,4 @@
--- Book submission hardening and public cover-image storage.
+-- Book submission hardening and private cover-image storage.
 -- Applied to the live project on 2026-12-17; keep this file as the source-controlled migration.
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
