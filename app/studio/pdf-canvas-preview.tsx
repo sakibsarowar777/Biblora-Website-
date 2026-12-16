@@ -33,8 +33,17 @@ export default function PdfCanvasPreview({ file, onDocumentLoaded }: Props) {
   const [password, setPassword] = useState("");
   const [passwordMessage, setPasswordMessage] = useState("");
   const [error, setError] = useState("");
+  const [nativeViewerUrl, setNativeViewerUrl] = useState("");
+  const [useNativeFallback, setUseNativeFallback] = useState(false);
 
   useEffect(() => { loadedCallbackRef.current = onDocumentLoaded; }, [onDocumentLoaded]);
+
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    setNativeViewerUrl(url);
+    setUseNativeFallback(false);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
   useEffect(() => {
     let cancelled = false;
@@ -48,6 +57,7 @@ export default function PdfCanvasPreview({ file, onDocumentLoaded }: Props) {
     setPassword("");
     setPasswordMessage("");
     setError("");
+    setUseNativeFallback(false);
     passwordUpdateRef.current = null;
     void oldDocument?.destroy();
 
@@ -65,6 +75,7 @@ export default function PdfCanvasPreview({ file, onDocumentLoaded }: Props) {
           standardFontDataUrl: "/pdf-assets/standard_fonts/",
           wasmUrl: "/pdf-assets/wasm/",
           useSystemFonts: true,
+          enableXfa: true,
         });
         loadingTask = task as unknown as typeof loadingTask;
         task.onPassword = (updatePassword: (password: string) => void, reason: number) => {
@@ -94,11 +105,15 @@ export default function PdfCanvasPreview({ file, onDocumentLoaded }: Props) {
           setNeedsPassword(true);
           setPasswordMessage("Enter the current password for this PDF.");
         } else if (name === "InvalidPDFException") {
-          setError("Biblora could not read this PDF structure. The file may be incomplete or damaged; try Security & repair below.");
+          setError("Biblora's reader could not parse this PDF. Try the device's PDF viewer below, or use Security & repair for a damaged file.");
+          setUseNativeFallback(true);
         } else if (name === "MissingPDFException") {
           setError("The selected PDF data could not be found. Re-select the file and try again.");
         } else {
-          setError(caught instanceof Error ? caught.message : "This PDF could not be opened in the browser.");
+          setError(caught instanceof Error
+            ? "The built-in reader could not open this PDF: " + caught.message
+            : "This PDF could not be opened in the built-in reader.");
+          setUseNativeFallback(true);
         }
       }
     }
@@ -150,6 +165,7 @@ export default function PdfCanvasPreview({ file, onDocumentLoaded }: Props) {
       } catch (caught) {
         if (!cancelled && !(caught instanceof Error && caught.name === "RenderingCancelledException")) {
           setError(caught instanceof Error ? caught.message : "This PDF page could not be rendered.");
+          setUseNativeFallback(true);
         }
       }
     }
@@ -204,6 +220,14 @@ export default function PdfCanvasPreview({ file, onDocumentLoaded }: Props) {
       {pdfDocument && <div className="pdf-canvas-stage">
         <canvas ref={canvasRef} aria-label={"PDF page " + pageNumber} />
       </div>}
+      {useNativeFallback && nativeViewerUrl && !needsPassword && <div className="pdf-native-fallback">
+        <div>
+          <strong>Try your device's PDF viewer</strong>
+          <p>Some PDFs use features that the built-in Biblora reader cannot render. Open the original file with your browser or another PDF app.</p>
+          <a href={nativeViewerUrl} target="_blank" rel="noopener noreferrer">Open PDF in a new tab</a>
+        </div>
+        <iframe src={nativeViewerUrl} title="Device PDF viewer fallback" />
+      </div>}
 
       <style jsx>{`
         .pdf-canvas-preview{border:1px solid #ffffff20;border-radius:14px;background:#080c18;padding:12px;min-width:0;overflow:hidden}
@@ -218,6 +242,12 @@ export default function PdfCanvasPreview({ file, onDocumentLoaded }: Props) {
         .pdf-canvas-stage canvas{display:block;max-width:100%;height:auto;background:#fff;box-shadow:0 10px 36px #0008}
         .pdf-preview-status{color:#c8f4ed;font-size:13px}
         .pdf-preview-error{padding:12px;border:1px solid #ffb6c344;border-radius:10px;background:#351b25;color:#ffc0c7;font-size:13px;line-height:1.6}
+        .pdf-native-fallback{display:grid;gap:12px;margin-top:14px;min-width:0}
+        .pdf-native-fallback>div{padding:13px;border:1px solid #80e7d744;border-radius:10px;background:#10202a}
+        .pdf-native-fallback strong{color:#d9fff7;font-size:13px}
+        .pdf-native-fallback p{margin:6px 0 10px;color:#b8c5d2;font-size:12px;line-height:1.6}
+        .pdf-native-fallback a{color:#80e7d7;text-decoration:underline;font-size:13px}
+        .pdf-native-fallback iframe{width:100%;height:min(78vh,900px);border:1px solid #ffffff28;border-radius:10px;background:#fff}
         .pdf-password-form{display:grid;gap:10px;max-width:500px;padding:16px;border:1px solid #80e7d755;border-radius:12px;background:#10202a}
         .pdf-password-form label{display:grid;gap:7px;font-size:13px;color:#e3f6f2}
         .pdf-password-form input{min-height:44px;width:100%;padding:10px 12px;border:1px solid #ffffff35;border-radius:9px;background:#080c18;color:white;font:inherit}
