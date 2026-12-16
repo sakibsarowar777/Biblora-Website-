@@ -5,7 +5,7 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values (
   'book-covers',
   'book-covers',
-  true,
+  false,
   5242880,
   array['image/jpeg', 'image/png', 'image/webp']::text[]
 )
@@ -17,11 +17,23 @@ set
   allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "public read book covers" on storage.objects;
-create policy "public read book covers"
+drop policy if exists "read approved book covers or own pending covers" on storage.objects;
+create policy "read approved book covers or own pending covers"
 on storage.objects
 for select
 to public
-using (bucket_id = 'book-covers');
+using (
+  bucket_id = 'book-covers'
+  and (
+    (storage.foldername(name))[1] = (select auth.uid())::text
+    or private.is_admin()
+    or exists (
+      select 1 from public.books b
+      where b.cover_path = objects.name
+        and b.status = 'approved'::public.book_status
+    )
+  )
+);
 
 drop policy if exists "users upload own book covers" on storage.objects;
 create policy "users upload own book covers"
