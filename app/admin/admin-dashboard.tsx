@@ -90,6 +90,7 @@ export default function AdminDashboard({ userId }: Props) {
   const [message, setMessage] = useState("");
   const [rejectReason, setRejectReason] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
+  const [previewCoverUrl, setPreviewCoverUrl] = useState("");
 
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
@@ -167,6 +168,7 @@ export default function AdminDashboard({ userId }: Props) {
       setAllowTranslation(false);
       setRejectReason("");
       setPreviewUrl("");
+      setPreviewCoverUrl("");
       return;
     }
     setEditTitle(selected.title);
@@ -184,6 +186,7 @@ export default function AdminDashboard({ userId }: Props) {
     setAllowTranslation(selected.allow_translation);
     setRejectReason("");
     setPreviewUrl("");
+    setPreviewCoverUrl("");
   }, [selected?.id]);
 
   const counts = useMemo(() => ({
@@ -214,11 +217,6 @@ export default function AdminDashboard({ userId }: Props) {
     if (!categoryId) return "Uncategorised";
     const category = categories.find((item) => item.id === categoryId);
     return category?.name?.en || category?.name?.bn || category?.slug || "Unknown category";
-  }
-
-  function coverUrl(book: Book) {
-    if (!book.cover_path) return "";
-    return supabase.storage.from("book-covers").getPublicUrl(book.cover_path).data.publicUrl;
   }
 
   async function saveMetadata() {
@@ -420,14 +418,23 @@ export default function AdminDashboard({ userId }: Props) {
     setError("");
     setMessage("");
     setPreviewUrl("");
+    setPreviewCoverUrl("");
     setSelected(book);
     setBusy(true);
     try {
-      const { data, error: signedUrlError } = await supabase.storage
-        .from("book-files")
-        .createSignedUrl(book.pdf_path, 300);
-      if (signedUrlError || !data?.signedUrl) throw new Error(signedUrlError?.message || "A temporary PDF preview link could not be created.");
-      setPreviewUrl(data.signedUrl);
+      const [pdfResult, coverResult] = await Promise.all([
+        supabase.storage.from("book-files").createSignedUrl(book.pdf_path, 300),
+        book.cover_path
+          ? supabase.storage.from("book-covers").createSignedUrl(book.cover_path, 300)
+          : Promise.resolve({ data: null, error: null }),
+      ]);
+      if (pdfResult.error || !pdfResult.data?.signedUrl) {
+        throw new Error(pdfResult.error?.message || "A temporary PDF preview link could not be created.");
+      }
+      setPreviewUrl(pdfResult.data.signedUrl);
+      if (!coverResult.error && coverResult.data?.signedUrl) {
+        setPreviewCoverUrl(coverResult.data.signedUrl);
+      }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "PDF preview could not be opened.");
     } finally {
@@ -484,9 +491,7 @@ export default function AdminDashboard({ userId }: Props) {
             <div className="admin-book-list">
               {visibleBooks.map((book) => (
                 <button key={book.id} type="button" className={"admin-book-row" + (selected?.id === book.id ? " selected" : "")} onClick={() => { setSelected(book); setError(""); setMessage(""); }}>
-                  {book.cover_path
-                    ? <img src={coverUrl(book)} alt="" />
-                    : <span className="admin-cover-fallback">B</span>}
+                  <span className="admin-cover-fallback" aria-hidden="true">B</span>
                   <span className="admin-book-summary">
                     <strong>{book.title}</strong>
                     <small>{book.author_name || "Author not provided"} · {book.language_code.toUpperCase()}</small>
@@ -510,7 +515,7 @@ export default function AdminDashboard({ userId }: Props) {
                   <h2>{selected.title}</h2>
                   <span className={"admin-status " + selected.status}>{selected.status}</span>
                 </div>
-                {selected.cover_path && <img src={coverUrl(selected)} alt="Book cover" />}
+                {selected.cover_path && previewCoverUrl && <img src={previewCoverUrl} alt="Book cover" />}
               </div>
 
               <div className="admin-facts">
